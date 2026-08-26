@@ -1,0 +1,200 @@
+﻿import { useEffect, useState } from 'react'
+import {
+  fetchSyllabuses,
+  fetchComponents,
+  fetchComponentThresholds,
+  GRADES,
+} from '../lib/adapters'
+import ThresholdLadder from '../components/ThresholdLadder'
+
+export default function Boundaries() {
+  const [syllabuses, setSyllabuses] = useState([])
+  const [components, setComponents] = useState([])
+  const [sessions, setSessions] = useState([])
+
+  const [syllabus, setSyllabus] = useState('')
+  const [componentId, setComponentId] = useState('')
+  const [mark, setMark] = useState('')
+
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    fetchSyllabuses().then(setSyllabuses).catch((e) => setError(e.message))
+  }, [])
+
+  useEffect(() => {
+    setComponentId('')
+    setSessions([])
+    if (!syllabus) return setComponents([])
+    fetchComponents(syllabus).then(setComponents).catch((e) => setError(e.message))
+  }, [syllabus])
+
+  useEffect(() => {
+    if (!componentId) return setSessions([])
+    setLoading(true)
+    setError(null)
+    fetchComponentThresholds(componentId)
+      .then(setSessions)
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [componentId])
+
+  const component = components.find((c) => String(c.id) === String(componentId))
+  const maxMark = component?.max_raw_mark
+  const markNum = mark === '' ? null : Number(mark)
+  const latest = sessions[0]
+
+  return (
+    <div className="page">
+      <header className="masthead">
+        <p className="eyebrow">Cambridge International</p>
+        <h1>Grade boundaries</h1>
+        <p className="lede">
+          Every published threshold, from every session, in one place.
+          No account needed.
+        </p>
+      </header>
+
+      <div className="controls">
+        <label className="field">
+          <span>Subject</span>
+          <select value={syllabus} onChange={(e) => setSyllabus(e.target.value)}>
+            <option value="">Choose a subject</option>
+            {syllabuses.map((s) => (
+              <option key={s.code} value={s.code}>
+                {s.code} {s.name}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="field">
+          <span>Paper</span>
+          <select
+            value={componentId}
+            onChange={(e) => setComponentId(e.target.value)}
+            disabled={!syllabus}
+          >
+            <option value="">
+              {syllabus ? 'Choose a paper' : 'Pick a subject first'}
+            </option>
+            {components.map((c) => (
+              <option key={c.id} value={c.id}>
+                Paper {c.component_code}
+                {c.name ? ' - ' + c.name : ''}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="field field--mark">
+          <span>Your mark (optional)</span>
+          <input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            max={maxMark ?? undefined}
+            value={mark}
+            placeholder={maxMark ? 'out of ' + maxMark : '-'}
+            onChange={(e) => setMark(e.target.value)}
+            disabled={!componentId}
+          />
+        </label>
+      </div>
+
+      {error && (
+        <p className="notice notice--error">
+          Couldn&rsquo;t load thresholds: {error}. Reload to try again.
+        </p>
+      )}
+
+      {!componentId && !error && (
+        <p className="notice">
+          Pick a subject and paper to see every session on record.
+        </p>
+      )}
+
+      {loading && <p className="notice">Loading thresholds&hellip;</p>}
+
+      {!loading && componentId && sessions.length === 0 && !error && (
+        <p className="notice">
+          No published thresholds for this paper yet. Cambridge doesn&rsquo;t
+          release them for every component.
+        </p>
+      )}
+
+      {latest && maxMark && (
+        <section className="ladder-block">
+          <h2 className="section-title">
+            {latest.series} {latest.year}
+            <span className="section-note">most recent session</span>
+          </h2>
+          <ThresholdLadder
+            grades={latest.grades}
+            maxMark={maxMark}
+            mark={markNum}
+          />
+          <p className="ladder-caption">
+            Bands drawn to scale out of {maxMark}.
+          </p>
+        </section>
+      )}
+
+      {sessions.length > 0 && (
+        <section>
+          <h2 className="section-title">
+            All sessions
+            <span className="section-note">{sessions.length} on record</span>
+          </h2>
+
+          <div className="table-wrap">
+            <table className="thresholds">
+              <thead>
+                <tr>
+                  <th scope="col">Session</th>
+                  {GRADES.map((g) => (
+                    <th key={g} scope="col">{g}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {sessions.map((s) => (
+                  <tr key={s.key}>
+                    <th scope="row">
+                      {s.series} <span className="yr">{s.year}</span>
+                    </th>
+                    {GRADES.map((g) => {
+                      const v = s.grades[g]
+                      const hit =
+                        Number.isFinite(markNum) && v != null && markNum >= v
+                      const best =
+                        hit &&
+                        !GRADES.slice(0, GRADES.indexOf(g)).some(
+                          (h) => s.grades[h] != null && markNum >= s.grades[h],
+                        )
+                      return (
+                        <td
+                          key={g}
+                          className={best ? 'is-earned' : hit ? 'is-cleared' : ''}
+                        >
+                          {v ?? '.'}
+                        </td>
+                      )
+                    })}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="footnote">
+            Cambridge publishes component thresholds for grades a&ndash;e only.
+            A* is awarded on your weighted syllabus total, not on any
+            single paper.
+          </p>
+        </section>
+      )}
+    </div>
+  )
+}

@@ -1,0 +1,250 @@
+import { sb } from './supabase'
+
+// ===============================================================
+// REFERENCE DATA — readable without a session
+// ===============================================================
+
+export async function getSyllabuses() {
+  const { data, error } = await sb
+    .from('syllabuses')
+    .select('code, title, level')
+    .order('code')
+  if (error) throw error
+  return data
+}
+
+export async function getComponents(syllabusCode) {
+  const { data, error } = await sb
+    .from('components')
+    .select('id, component_code, paper_number, variant, name, max_raw_mark')
+    .eq('syllabus_code', syllabusCode)
+    .order('paper_number')
+    .order('variant')
+  if (error) throw error
+  return data
+}
+
+export async function getSessions() {
+  const { data, error } = await sb
+    .from('exam_sessions')
+    .select('id, series, year')
+    .order('year', { ascending: false })
+    .order('series')
+  if (error) throw error
+  return data
+}
+
+/**
+ * Papers list for the browse page.
+ * Returns one row per (component, session) that has published
+ * thresholds, with the grade-a raw mark folded in.
+ *
+ * filters: { syllabusCode, paperNumber, series, sinceYear }
+ */
+export async function getPapers(filters = {}) {
+  const { syllabusCode, paperNumber, series, sinceYear } = filters
+
+  let q = sb
+    .from('component_thresholds')
+    .select(`
+      raw_mark,
+      grade,
+      components!inner ( id, syllabus_code, component_code, paper_number, variant, name, max_raw_mark ),
+      exam_sessions!inner ( id, series, year )
+    `)
+    .eq('grade', 'a')
+
+  if (syllabusCode) q = q.eq('components.syllabus_code', syllabusCode)
+  if (paperNumber) q = q.eq('components.paper_number', paperNumber)
+  if (series) q = q.eq('exam_sessions.series', series)
+  if (sinceYear) q = q.gte('exam_sessions.year', sinceYear)
+
+  const { data, error } = await q
+    .order('year', { foreignTable: 'exam_sessions', ascending: false })
+    .limit(200)
+  if (error) throw error
+
+  return data.map((r) => ({
+    componentId: r.components.id,
+    sessionId: r.exam_sessions.id,
+    code: `${r.components.syllabus_code}/${r.components.component_code}/${r.exam_sessions.series}/${String(r.exam_sessions.year).slice(-2)}`,
+    name: r.components.name,
+    variant: r.components.variant,
+    maxMark: r.components.max_raw_mark,
+    gradeAMark: r.raw_mark,
+  }))
+}
+
+export async function getPaperLinks(componentId, sessionId) {
+  const { data, error } = await sb
+    .from('paper_links')
+    .select('kind, url')
+    .eq('component_id', componentId)
+    .eq('session_id', sessionId)
+  if (error) throw error
+  return Object.fromEntries(data.map((r) => [r.kind, r.url]))
+}
+
+export async function getTopics(syllabusCode) {
+  const { data, error } = await sb
+    .from('topics')
+    .select('id, name, syllabus_ref')
+    .eq('syllabus_code', syllabusCode)
+    .order('syllabus_ref')
+  if (error) throw error
+  return data
+}
+
+/** Full boundary history for one component — powers the scale graphic. */
+export async function getBoundaryHistory(componentId) {
+  const { data, error } = await sb
+    .from('component_thresholds')
+    .select('grade, raw_mark, exam_sessions!inner ( id, series, year )')
+    .eq('component_id', componentId)
+    .order('year', { foreignTable: 'exam_sessions', ascending: false })
+  if (error) throw error
+
+  const bySession = new Map()
+  for (const r of data) {
+    const s = r.exam_sessions
+    if (!bySession.has(s.id)) {
+      bySession.set(s.id, { sessionId: s.id, series: s.series, year: s.year, grades: {} })
+    }
+    bySession.get(s.id).grades[r.grade] = r.raw_mark
+  }
+  return [...bySession.values()]
+}
+
+// ===============================================================
+// USER DATA — requires a session; RLS scopes every row to auth.uid()
+// ===============================================================
+
+export async function getProfile() {
+  const { data, error } = await sb
+    .from('profiles')
+    .select('id, display_name, city, target_session_id')
+    .single()
+  if (error) throw error
+  return data
+}
+
+export async function updateProfile(patch) {
+  const { data, error } = await sb
+    .from('profiles')
+    .update(patch)
+    .select()
+    .single()
+  if (error) throw error
+  return data
+}
+
+/** Replace the user's whole subject selection in one go. */
+export async function setMyComponents(userId, componentIds) {
+  const del = await sb.from('user_components').delete().eq('user_id', userId)
+  if (del.error) throw del.error
+
+  if (componentIds.length === 0) return []
+
+  const { data, error } = await sb
+    .from('user_components')
+    .insert(componentIds.map((id) => ({ user_id: userId, component_id: id })))
+    .select()
+  if (error) throw error
+  return data
+}
+
+export async function getMyComponents() {
+  const { data, error } = await sb
+    .from('user_components')
+    .select('components ( id, syllabus_code, component_code, name, max_raw_mark, paper_number, variant )')
+  if (error) throw error
+  return data.map((r) => r.components)
+}
+
+/**
+ * Log a past-paper attempt, plus where the marks went.
+ * topicLosses: [{ topicId, marksLost }]
+ */
+export async function logAttempt({ userId, componentId, sessionId, rawMark, timed = true, takenAt, topicLosses = [] }) {
+  const { data: attempt, error } = await sb
+    .from('attempts')
+    .insert({
+      user_id: userId,
+      component_id: componentId,
+      session_id: sessionId,
+      raw_mark: rawMark,
+      timed,
+      ...(takenAt ? { taken_at: takenAt } : {}),
+    })
+    .select()
+    .single()
+  if (error) throw error
+
+  if (topicLosses.length > 0) {
+    const { error: lossErr } = await sb.from('attempt_topic_losses').insert(
+      topicLosses.map((t) => ({
+        attempt_id: attempt.id,
+        topic_id: t.topicId,
+        marks_lost: t.marksLost,
+      }))
+    )
+    // The attempt itself is saved; surface the partial failure rather than
+    // silently dropping the topic breakdown.
+    if (lossErr) throw new Error(`Attempt saved, topic breakdown failed: ${lossErr.message}`)
+  }
+
+  return attempt
+}
+
+export async function getMyAttempts(componentId) {
+  let q = sb
+    .from('attempts')
+    .select('id, component_id, session_id, raw_mark, timed, taken_at, exam_sessions ( series, year )')
+    .order('taken_at', { ascending: false })
+  if (componentId) q = q.eq('component_id', componentId)
+
+  const { data, error } = await q
+  if (error) throw error
+  return data
+}
+
+export async function deleteAttempt(attemptId) {
+  const { error } = await sb.from('attempts').delete().eq('id', attemptId)
+  if (error) throw error
+}
+
+/** Rolled-up mean / sd / best, straight from the view. */
+export async function getMySummary(componentId) {
+  let q = sb.from('my_component_summary').select('*')
+  if (componentId) q = q.eq('component_id', componentId)
+  const { data, error } = await q
+  if (error) throw error
+  return componentId ? data[0] ?? null : data
+}
+
+/** Marks lost per topic — the "where the marks are going" panel. */
+export async function getMyTopicLosses(componentId) {
+  const { data, error } = await sb
+    .from('my_topic_losses')
+    .select('topic_id, topic, marks_lost')
+    .eq('component_id', componentId)
+    .order('marks_lost', { ascending: false })
+  if (error) throw error
+  return data
+}
+
+// ===============================================================
+// THE PREDICTOR RPC
+// Calls grade_for_mark(p_component_id, p_raw_mark) in Postgres.
+// Returns one row per past session with the grade that mark would
+// have earned and the marks to the next grade up.
+// ===============================================================
+
+export async function gradeForMark(componentId, rawMark) {
+  const { data, error } = await sb.rpc('grade_for_mark', {
+    p_component_id: componentId,
+    p_raw_mark: rawMark,
+  })
+  if (error) throw error
+  return data // [{ session_id, series, year, grade, margin }]
+}
