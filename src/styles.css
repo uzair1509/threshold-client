@@ -1,322 +1,343 @@
-@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500&display=swap');
+﻿@import url('https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..900&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
 
-:root {
-  --ink: #15181E;
-  --ink-soft: #5A6373;
-  --paper: #FFFFFF;
-  --surface: #F1F3F6;
-  --rule: #D9DDE4;
-  --accent: #2B3FD6;      /* structure, headings, the a-band */
-  --mark: #E4571B;        /* the reader's own mark — used nowhere else */
-
-  --f-display: 'Archivo', system-ui, sans-serif;
-  --f-body: 'Inter', system-ui, sans-serif;
-  --f-data: 'IBM Plex Mono', ui-monospace, monospace;
+:root{
+  --pine:#0E3B2E;
+  --pine-2:#155040;
+  --coral:#FF5C39;
+  --lemon:#F5D13F;
+  --sky:#A8D8EC;
+  --chalk:#F2EFE4;
+  --ink:#08201A;
 }
 
-* { box-sizing: border-box; }
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
-body {
-  margin: 0;
-  background: var(--surface);
-  color: var(--ink);
-  font-family: var(--f-body);
-  -webkit-font-smoothing: antialiased;
+body{
+  margin:0;
+  background:var(--pine);
+  color:var(--chalk);
+  font-family:"Space Grotesk",system-ui,sans-serif;
+  font-size:17px;
+  line-height:1.45;
+  -webkit-font-smoothing:antialiased;
 }
+a{color:inherit}
+:focus-visible{outline:3px solid var(--lemon);outline-offset:4px}
 
-.shell { min-height: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; }
+.shell{min-height:100vh;display:flex;flex-direction:column}
+main{flex:1}
+
+h1,h2,h3,.wordmark{
+  font-family:Archivo,system-ui,sans-serif;
+  font-variation-settings:"wdth" 112;
+  font-weight:800;
+  letter-spacing:-.028em;
+  line-height:.94;
+  margin:0;
+}
 
 /* ---------- nav ---------- */
-.nav {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.9rem 1.1rem;
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
-  position: sticky;
-  top: 0;
-  z-index: 5;
+.nav{
+  position:sticky;top:0;z-index:40;
+  background:var(--pine);border-bottom:3px solid var(--ink);
+  display:flex;align-items:center;gap:30px;
+  height:70px;padding:0 22px;
 }
-
-.wordmark {
-  font-family: var(--f-display);
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: -0.03em;
-  color: var(--ink);
-  text-decoration: none;
+.wordmark{font-size:23px;text-decoration:none;font-variation-settings:"wdth" 100}
+.nav__links{display:flex;gap:22px;margin-left:auto;font-size:15px;align-items:center}
+.nav__links a{text-decoration:none;opacity:.78}
+.nav__links a:hover,.nav__links a.active{opacity:1;color:var(--lemon)}
+.linkish{
+  background:none;border:0;padding:0;cursor:pointer;
+  font-family:"Space Grotesk",sans-serif;font-size:15px;
+  color:var(--chalk);opacity:.78;
 }
-
-.nav__links { display: flex; gap: 0.9rem; align-items: baseline; }
-
-.nav__links a, .linkish {
-  font-size: 0.82rem;
-  color: var(--ink-soft);
-  text-decoration: none;
-  background: none;
-  border: 0;
-  padding: 0;
-  font-family: var(--f-body);
-  cursor: pointer;
-}
-.nav__links a.active { color: var(--accent); font-weight: 500; }
-.nav__links a:hover, .linkish:hover { color: var(--ink); }
-
-:focus-visible {
-  outline: 2px solid var(--mark);
-  outline-offset: 2px;
-}
+.linkish:hover{opacity:1;color:var(--lemon)}
+.linkish--inline{opacity:1;color:var(--ink);text-decoration:underline;font-size:inherit}
 
 /* ---------- page ---------- */
-.page { max-width: 46rem; margin: 0 auto; padding: 1.5rem 1.1rem 3rem; }
+.page{max-width:1080px;margin:0 auto;padding:56px 22px 80px;width:100%}
+.page--narrow{max-width:520px}
 
-.masthead { margin-bottom: 1.6rem; }
-
-.eyebrow {
-  font-family: var(--f-data);
-  font-size: 0.7rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  margin: 0 0 0.35rem;
+.masthead{margin-bottom:38px}
+.eyebrow{
+  font-family:"IBM Plex Mono",monospace;font-weight:500;
+  font-size:13px;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--lemon);margin:0 0 14px;
 }
-
-.masthead h1 {
-  font-family: var(--f-display);
-  font-weight: 800;
-  font-size: clamp(1.9rem, 8vw, 2.9rem);
-  letter-spacing: -0.04em;
-  line-height: 1.02;
-  margin: 0 0 0.5rem;
-}
-
-.lede { margin: 0; color: var(--ink-soft); font-size: 0.94rem; max-width: 34rem; }
+.masthead h1{font-size:clamp(38px,7vw,72px);max-width:15ch}
+.lede{max-width:46ch;margin:22px 0 0;font-size:18px;opacity:.85}
 
 /* ---------- controls ---------- */
-.controls {
-  display: grid;
-  gap: 0.7rem;
-  padding: 0.95rem;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  margin-bottom: 1.6rem;
+.controls{
+  display:grid;gap:18px;
+  background:var(--pine-2);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);
+  padding:24px;margin-bottom:38px;
 }
-
-.field { display: grid; gap: 0.3rem; }
-
-.field > span {
-  font-family: var(--f-data);
-  font-size: 0.68rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+.field{display:grid;gap:8px}
+.field > span{
+  font-family:"IBM Plex Mono",monospace;font-weight:500;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+  opacity:.7;
 }
-
-.field select, .field input {
-  font-family: var(--f-body);
-  font-size: 0.95rem;
-  padding: 0.6rem 0.65rem;
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  background: var(--paper);
-  color: var(--ink);
-  width: 100%;
+.field select,.field input{
+  font-family:"Space Grotesk",sans-serif;font-size:16px;
+  padding:12px 13px;
+  border:3px solid var(--ink);border-radius:4px;
+  background:var(--chalk);color:var(--ink);width:100%;
 }
-
-.field input { font-family: var(--f-data); }
-.field select:disabled, .field input:disabled {
-  background: var(--surface);
-  color: var(--ink-soft);
+.field input{font-family:"IBM Plex Mono",monospace}
+.field select:disabled,.field input:disabled{opacity:.45;cursor:not-allowed}
+@media(min-width:760px){
+  .controls{grid-template-columns:1.3fr 1.3fr .8fr;align-items:end}
+  .controls--stack{grid-template-columns:1fr}
 }
+.controls--stack{grid-template-columns:1fr}
 
-@media (min-width: 40rem) {
-  .controls { grid-template-columns: 1.3fr 1.3fr 0.8fr; align-items: end; }
+/* ---------- buttons ---------- */
+.btn{
+  display:inline-block;font-family:Archivo,sans-serif;font-weight:800;
+  font-size:15px;letter-spacing:-.01em;
+  background:var(--coral);color:var(--ink);
+  padding:13px 20px;border:3px solid var(--ink);border-radius:3px;
+  box-shadow:5px 5px 0 var(--ink);
+  transition:transform .12s,box-shadow .12s;cursor:pointer;width:100%;
 }
+.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.btn:disabled{background:#6E8078;cursor:default;transform:none;box-shadow:5px 5px 0 var(--ink)}
+.btn--auto{width:auto}
+.btn--ghost{background:var(--chalk)}
 
 /* ---------- notices ---------- */
-.notice {
-  font-size: 0.9rem;
-  color: var(--ink-soft);
-  padding: 1rem 0;
-  margin: 0;
+.notice{font-size:16px;opacity:.8;margin:0;padding:18px 0}
+.notice--error{
+  color:var(--ink);background:var(--lemon);opacity:1;
+  border:3px solid var(--ink);border-radius:4px;
+  padding:14px 16px;margin-bottom:20px;
+  box-shadow:5px 5px 0 var(--ink);
 }
-.notice--error { color: var(--mark); }
 
 /* ---------- section headers ---------- */
-.section-title {
-  font-family: var(--f-display);
-  font-weight: 700;
-  font-size: 1rem;
-  letter-spacing: -0.02em;
-  margin: 1.8rem 0 0.7rem;
-  display: flex;
-  align-items: baseline;
-  gap: 0.6rem;
+.section-title{
+  font-size:26px;margin:44px 0 18px;
+  display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+}
+.section-note{
+  font-family:"IBM Plex Mono",monospace;font-weight:500;
+  font-size:12px;letter-spacing:.08em;text-transform:uppercase;
+  opacity:.6;
 }
 
-.section-note {
-  font-family: var(--f-data);
-  font-size: 0.68rem;
-  font-weight: 400;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+/* ---------- the ladder ---------- */
+.ladder-block{
+  background:var(--pine-2);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);
+  padding:26px;margin-bottom:44px;position:relative;
 }
+.ladder-block .section-title{margin-top:0}
 
-/* ---------- the ladder (signature) ---------- */
-.ladder-block { margin-bottom: 2rem; }
-
-.ladder {
-  position: relative;
-  height: 15rem;
-  display: flex;
-  flex-direction: column-reverse;
-  border: 1px solid var(--rule);
-  background: var(--paper);
-  border-radius: 3px;
-  overflow: hidden;
+.ladder{
+  position:relative;height:300px;
+  display:flex;flex-direction:column;
+  border:3px solid var(--ink);border-radius:4px;overflow:hidden;
 }
-
-.ladder__band {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
-  padding: 0 0.7rem;
-  min-height: 1.15rem;
-  border-top: 1px solid var(--rule);
-  background: var(--paper);
+.ladder__band{
+  position:relative;display:flex;align-items:center;gap:12px;
+  padding:0 14px;min-height:22px;
+  border-top:2px solid var(--ink);color:var(--ink);
 }
+.ladder__band:first-child{border-top:0}
 
-/* One hue, stepped by depth — the ladder is a gradient of one idea,
-   not five unrelated colours. */
-.ladder__band--a { background: color-mix(in srgb, var(--accent) 16%, var(--paper)); }
-.ladder__band--b { background: color-mix(in srgb, var(--accent) 12%, var(--paper)); }
-.ladder__band--c { background: color-mix(in srgb, var(--accent) 8%, var(--paper)); }
-.ladder__band--d { background: color-mix(in srgb, var(--accent) 5%, var(--paper)); }
-.ladder__band--e { background: color-mix(in srgb, var(--accent) 3%, var(--paper)); }
-.ladder__band--u { background: var(--surface); }
+/* Cambridge publishes a-e per component. A* is a syllabus-total
+   award, so it deliberately has no band here. */
+.ladder__band--a{background:var(--lemon)}
+.ladder__band--b{background:var(--sky)}
+.ladder__band--c{background:#8FC4A9}
+.ladder__band--d{background:#5E7F6F;color:var(--chalk)}
+.ladder__band--e{background:#476458;color:var(--chalk)}
+.ladder__band--u{background:#33514A;color:var(--chalk)}
 
-.ladder__grade {
-  font-family: var(--f-display);
-  font-weight: 800;
-  font-size: 0.85rem;
-  color: var(--accent);
-  min-width: 0.9rem;
+.ladder__grade{
+  font-family:Archivo,sans-serif;font-weight:800;font-size:16px;
+  text-transform:uppercase;min-width:18px;
 }
-.ladder__band--u .ladder__grade { color: var(--ink-soft); }
+.ladder__span{font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.75}
 
-.ladder__span {
-  font-family: var(--f-data);
-  font-size: 0.72rem;
-  color: var(--ink-soft);
+.ladder__mark{position:absolute;left:0;right:0;height:0;border-top:4px solid var(--coral);z-index:3}
+.ladder__mark-label{
+  position:absolute;right:10px;top:-16px;
+  font-family:Archivo,sans-serif;font-weight:800;font-size:13px;
+  color:var(--ink);background:var(--chalk);
+  padding:5px 11px;border:3px solid var(--ink);border-radius:3px;white-space:nowrap;
 }
-
-.ladder__mark {
-  position: absolute;
-  left: 0; right: 0;
-  height: 0;
-  border-top: 2px solid var(--mark);
-  z-index: 2;
-}
-
-.ladder__mark-label {
-  position: absolute;
-  right: 0.5rem;
-  top: -0.72rem;
-  font-family: var(--f-data);
-  font-weight: 600;
-  font-size: 0.72rem;
-  color: var(--paper);
-  background: var(--mark);
-  padding: 0.05rem 0.35rem;
-  border-radius: 2px;
-}
-
-.ladder-caption {
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-  margin: 0.5rem 0 0;
-}
+.ladder-caption{font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.6;margin:14px 0 0}
 
 /* ---------- table ---------- */
-.table-wrap {
-  overflow-x: auto;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  border-radius: 3px;
-  -webkit-overflow-scrolling: touch;
+.table-wrap{
+  overflow-x:auto;background:#fff;
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);
+  -webkit-overflow-scrolling:touch;
 }
-
-.thresholds {
-  width: 100%;
-  border-collapse: collapse;
-  font-family: var(--f-data);
-  font-size: 0.85rem;
+.thresholds{width:100%;border-collapse:collapse;font-family:"IBM Plex Mono",monospace;font-size:15px;color:var(--ink)}
+.thresholds th,.thresholds td{padding:13px 16px;text-align:right;border-bottom:2px solid #E3E0D6;white-space:nowrap}
+.thresholds thead th{
+  font-family:"Space Grotesk",sans-serif;font-size:13px;font-weight:500;
+  letter-spacing:.08em;text-transform:uppercase;
+  background:var(--sky);border-bottom:3px solid var(--ink);
+  position:sticky;top:0;
 }
+.thresholds tbody th[scope='row']{text-align:left;font-weight:600;position:sticky;left:0;background:#fff}
+.thresholds tbody tr:hover td,.thresholds tbody tr:hover th{background:#FAF8F1}
+.thresholds .yr{opacity:.55}
+.thresholds tbody tr:last-child th,.thresholds tbody tr:last-child td{border-bottom:0}
 
-.thresholds th, .thresholds td {
-  padding: 0.5rem 0.6rem;
-  text-align: right;
-  border-bottom: 1px solid var(--rule);
-  white-space: nowrap;
+.is-cleared{color:var(--ink)}
+.is-earned{background:var(--coral);font-weight:600}
+
+.footnote{font-size:15px;opacity:.7;line-height:1.5;margin:18px 0 0;max-width:52ch}
+
+/* ---------- subject picker ---------- */
+.picker{
+  list-style:none;margin:0 0 26px;padding:0;
+  background:#fff;border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);overflow:hidden;
 }
-
-.thresholds thead th {
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  font-weight: 500;
-  position: sticky;
-  top: 0;
-  background: var(--paper);
+.picker__row{
+  display:flex;align-items:center;gap:14px;
+  padding:16px 18px;border-bottom:2px solid #E3E0D6;
+  cursor:pointer;color:var(--ink);
 }
+.picker li:last-child .picker__row{border-bottom:0}
+.picker__row:hover{background:#FAF8F1}
+.picker__row.is-on{background:var(--lemon)}
+.picker__row input{accent-color:var(--ink);width:19px;height:19px;flex:none}
+.picker__code{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;white-space:nowrap}
+.picker__name{font-size:15px;color:#4C5A54;flex:1}
+.picker__row.is-on .picker__name{color:var(--ink)}
+.picker__max{font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.55}
 
-.thresholds tbody th[scope='row'] {
-  text-align: left;
-  font-weight: 500;
-  position: sticky;
-  left: 0;
-  background: var(--paper);
-}
-
-.thresholds .yr { color: var(--ink-soft); }
-.thresholds tbody tr:last-child th,
-.thresholds tbody tr:last-child td { border-bottom: 0; }
-
-.is-cleared { color: var(--ink); }
-.is-earned {
-  color: var(--paper);
-  background: var(--mark);
-  font-weight: 600;
-}
-
-.footnote {
-  font-size: 0.78rem;
-  color: var(--ink-soft);
-  line-height: 1.5;
-  margin: 0.8rem 0 0;
-  max-width: 34rem;
-}
+.picker__actions{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.picker__count{font-family:"IBM Plex Mono",monospace;font-size:14px;opacity:.7;margin:0}
 
 /* ---------- footer ---------- */
-.foot {
-  border-top: 1px solid var(--rule);
-  background: var(--paper);
-  padding: 1.2rem 1.1rem;
+.foot{padding:48px 22px 40px;border-top:3px solid var(--ink)}
+.foot p{max-width:1080px;margin:0 auto;font-size:15px;opacity:.65}
+
+/* ---------- mark label clipping ---------- */
+/* At 0% the label hangs below the ladder floor; at 100% above the
+   ceiling. Nudge it inside at both ends instead of letting overflow
+   cut it off. */
+.ladder__mark-label{
+  transform:translateY(0);
 }
-.foot p {
-  max-width: 46rem;
-  margin: 0 auto;
-  font-size: 0.78rem;
-  color: var(--ink-soft);
+.ladder__mark[data-edge="low"] .ladder__mark-label{ top:2px }
+.ladder__mark[data-edge="high"] .ladder__mark-label{ top:auto; bottom:2px }
+
+
+
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css
+   Mark label sits above the line by default. Near the floor or the
+   ceiling that would push it outside the frame, so it flips inward.
+   --------------------------------------------------------------- */
+
+.ladder__mark[data-edge="low"] .ladder__mark-label{
+  top:4px;
+}
+.ladder__mark[data-edge="high"] .ladder__mark-label{
+  top:auto;
+  bottom:4px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
+
+/* ---------- mark label clipping (real fix) ---------- */
+/* .ladder__mark is a zero-height line, so top/bottom offsets barely
+   move the label. Shift it by its own height instead. */
+.ladder__mark[data-edge="low"] .ladder__mark-label{
+  top:auto;
+  bottom:2px;
 }
+.ladder__mark[data-edge="high"] .ladder__mark-label{
+  top:2px;
+  bottom:auto;
+}
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css  â€” predictor page
+   --------------------------------------------------------------- */
+
+.stats{
+  display:grid;grid-template-columns:repeat(2,1fr);gap:18px;
+  margin-bottom:10px;
+}
+@media(min-width:760px){ .stats{grid-template-columns:repeat(4,1fr)} }
+
+.stat{
+  background:var(--pine-2);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:6px 6px 0 var(--ink);
+  padding:18px;
+}
+.stat__label{
+  font-family:"IBM Plex Mono",monospace;font-weight:500;
+  font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+  opacity:.65;margin:0 0 10px;
+}
+.stat__value{
+  font-family:Archivo,sans-serif;font-variation-settings:"wdth" 118;
+  font-weight:900;font-size:40px;line-height:.9;letter-spacing:-.04em;
+  color:var(--lemon);margin:0;
+}
+.stat__sub{font-size:13px;opacity:.6;margin:8px 0 0}
+
+.panel{
+  background:var(--pine-2);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);
+  padding:24px;
+}
+.panel__note{margin:0;font-size:17px;opacity:.85}
+
+.picker__num{
+  font-family:"IBM Plex Mono",monospace;font-size:15px;
+  width:74px;flex:none;text-align:right;
+  padding:8px 10px;
+  border:3px solid var(--ink);border-radius:4px;
+  background:var(--chalk);color:var(--ink);
+}
+
+/* number inputs: kill the spinners, they eat the width */
+.picker__num::-webkit-outer-spin-button,
+.picker__num::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0 }
+.picker__num{ -moz-appearance:textfield; appearance:textfield; width:88px }
+
+.picker__num{
+  width:96px !important;
+  min-width:96px !important;
+  flex:0 0 96px !important;
+  text-align:center;
+  font-size:16px;
+  padding:10px 6px;
+}
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css
+   --------------------------------------------------------------- */
+
+/* The row is flex and .picker__name is flex:1, which was crushing the
+   number box. Pin it. */
+.picker__num{
+  width:96px !important;
+  min-width:96px !important;
+  flex:0 0 96px !important;
+  text-align:center;
+  font-size:16px;
+  padding:10px 6px;
+}
+.picker__num::-webkit-outer-spin-button,
+.picker__num::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0 }
+.picker__num{ -moz-appearance:textfield; appearance:textfield }

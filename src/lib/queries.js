@@ -4,13 +4,24 @@ import { sb } from './supabase'
 // REFERENCE DATA — readable without a session
 // ===============================================================
 
+/**
+ * Only syllabuses that actually have components seeded.
+ * The reference table holds 38 codes but the scraper has loaded
+ * five, so listing all 38 sends most visitors to an empty paper
+ * list on their first click.
+ */
 export async function getSyllabuses() {
   const { data, error } = await sb
-    .from('syllabuses')
-    .select('code, title, level')
-    .order('code')
+    .from('components')
+    .select('syllabuses!inner ( code, title, level )')
   if (error) throw error
-  return data
+
+  const seen = new Map()
+  for (const r of data) {
+    const s = r.syllabuses
+    if (s && !seen.has(s.code)) seen.set(s.code, s)
+  }
+  return [...seen.values()].sort((a, b) => a.code.localeCompare(b.code))
 }
 
 export async function getComponents(syllabusCode) {

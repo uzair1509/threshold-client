@@ -6,46 +6,12 @@ import {
   NavLink,
   Navigate,
 } from 'react-router-dom'
-import { onAuthChange, signOut } from './lib/supabase'
+import { onAuthChange, getUser, signOut } from './lib/supabase'
 import Boundaries from './pages/Boundaries'
+import Auth from './pages/Auth'
+import Subjects from './pages/Subjects'
+import Predictor from './pages/Predictor'
 import './styles.css'
-
-function Shell({ children }) {
-  const [session, setSession] = useState(null)
-
-  useEffect(() => {
-    // onAuthChange already exists in supabase.js. If it returns an
-    // unsubscribe fn, this cleans up; if not, the optional call is a no-op.
-    const off = onAuthChange(setSession)
-    return () => { if (typeof off === 'function') off() }
-  }, [])
-
-  return (
-    <div className="shell">
-      <nav className="nav">
-        <NavLink to="/boundaries" className="wordmark">Threshold</NavLink>
-        <div className="nav__links">
-          <NavLink to="/boundaries">Boundaries</NavLink>
-          <NavLink to="/predictor">Predictor</NavLink>
-          {session ? (
-            <button className="linkish" onClick={() => signOut()}>Sign out</button>
-          ) : (
-            <NavLink to="/auth">Sign in</NavLink>
-          )}
-        </div>
-      </nav>
-
-      <main>{children}</main>
-
-      <footer className="foot">
-        <p>
-          Free for every Cambridge International student. Threshold is a
-          non-profit project and isn’t affiliated with Cambridge.
-        </p>
-      </footer>
-    </div>
-  )
-}
 
 function Placeholder({ title, body }) {
   return (
@@ -58,42 +24,82 @@ function Placeholder({ title, body }) {
   )
 }
 
+/** Anything user-scoped needs a session; RLS would reject it anyway. */
+function RequireAuth({ user, ready, children }) {
+  if (!ready) return <div className="page"><p className="notice">&hellip;</p></div>
+  if (!user) return <Navigate to="/auth" replace />
+  return children
+}
+
 export default function App() {
+  const [user, setUser] = useState(null)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    // onAuthChange doesn't fire for an already-restored session on some
+    // versions, so read the current user once on mount as well.
+    getUser().then((u) => { setUser(u); setReady(true) })
+    const off = onAuthChange((u) => { setUser(u); setReady(true) })
+    return () => { if (typeof off === 'function') off() }
+  }, [])
+
   return (
     <BrowserRouter>
-      <Shell>
-        <Routes>
-          <Route path="/" element={<Navigate to="/boundaries" replace />} />
-          <Route path="/boundaries" element={<Boundaries />} />
-          <Route
-            path="/predictor"
-            element={
-              <Placeholder
-                title="Predictor"
-                body="Log your past-paper marks and see what they'd have earned across every real session. Not built yet."
-              />
-            }
-          />
-          <Route
-            path="/auth"
-            element={
-              <Placeholder
-                title="Sign in"
-                body="Accounts are only needed for the predictor. Boundaries stay open to everyone."
-              />
-            }
-          />
-          <Route
-            path="*"
-            element={
-              <Placeholder
-                title="Nothing here"
-                body="That page doesn't exist. Try Boundaries."
-              />
-            }
-          />
-        </Routes>
-      </Shell>
+      <div className="shell">
+        <nav className="nav">
+          <NavLink to="/boundaries" className="wordmark">Threshold</NavLink>
+          <div className="nav__links">
+            <NavLink to="/boundaries">Boundaries</NavLink>
+            {user && <NavLink to="/subjects">My papers</NavLink>}
+            <NavLink to="/predictor">Predictor</NavLink>
+            {user ? (
+              <button className="linkish" onClick={() => signOut()}>Sign out</button>
+            ) : (
+              <NavLink to="/auth">Sign in</NavLink>
+            )}
+          </div>
+        </nav>
+
+        <main>
+          <Routes>
+            <Route path="/" element={<Navigate to="/boundaries" replace />} />
+            <Route path="/boundaries" element={<Boundaries />} />
+            <Route path="/auth" element={<Auth />} />
+            <Route
+              path="/subjects"
+              element={
+                <RequireAuth user={user} ready={ready}>
+                  <Subjects user={user} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/predictor"
+              element={
+                <RequireAuth user={user} ready={ready}>
+                  <Predictor user={user} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="*"
+              element={
+                <Placeholder
+                  title="Nothing here"
+                  body="That page doesn't exist. Try Boundaries."
+                />
+              }
+            />
+          </Routes>
+        </main>
+
+        <footer className="foot">
+          <p>
+            Free for every Cambridge International student. Threshold is a
+            non-profit project and isn&rsquo;t affiliated with Cambridge.
+          </p>
+        </footer>
+      </div>
     </BrowserRouter>
   )
 }
