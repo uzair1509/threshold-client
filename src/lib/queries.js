@@ -312,3 +312,24 @@ export async function getSyllabusCombinations(syllabusCode) {
   }
   return [...seen].sort()
 }
+
+/**
+ * Topics examined by ONE paper, not the whole syllabus.
+ *
+ * 9709 Paper 1 covers section 1 only; 3.6 Vectors is Pure 3 content
+ * and can't lose you marks on P1. Showing the full syllabus list on
+ * every paper made the breakdown wrong.
+ */
+export async function getTopicsForComponent(syllabusCode, paperNumber) {
+  const { data, error } = await sb
+    .from('topic_components')
+    .select('topics ( id, name, syllabus_ref )')
+    .eq('syllabus_code', syllabusCode)
+    .eq('paper_number', paperNumber)
+  if (error) throw error
+
+  return (data ?? [])
+    .map((r) => r.topics)
+    .filter(Boolean)
+    .sort((a, b) => a.syllabus_ref.localeCompare(b.syllabus_ref, undefined, { numeric: true }))
+}

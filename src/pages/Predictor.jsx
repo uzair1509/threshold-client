@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import {
   getMyComponents,
   getSessions,
-  getTopics,
+  getTopicsForComponent,
   getMyAttempts,
   getMySummary,
   logAttempt,
@@ -54,10 +54,14 @@ export default function Predictor({ user }) {
     setError(null)
     setLosses({})
     refresh(componentId)
-    if (component?.syllabus_code) {
-      getTopics(component.syllabus_code).then(setTopics).catch(() => setTopics([]))
+    if (component?.syllabus_code && component?.paper_number) {
+      getTopicsForComponent(component.syllabus_code, component.paper_number)
+        .then(setTopics)
+        .catch(() => setTopics([]))
+    } else {
+      setTopics([])
     }
-  }, [componentId, component?.syllabus_code])
+  }, [componentId, component?.syllabus_code, component?.paper_number])
 
   async function refresh(id) {
     try {
@@ -288,7 +292,7 @@ export default function Predictor({ user }) {
         <div className="picker__actions">
           <p className="picker__count">
             {topics.length === 0
-              ? 'Topic breakdown not available for this subject yet'
+              ? 'Topic breakdown not available for this paper yet'
               : 'Topic marks are optional'}
           </p>
           <button className="btn btn--auto" onClick={save} disabled={saving}>
