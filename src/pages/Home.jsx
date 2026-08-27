@@ -3,9 +3,9 @@ import { Link } from 'react-router-dom'
 /**
  * Landing page.
  *
- * The hero shows a real 9709/12 M/J 2026 ladder — grade a at 61/75 —
- * because the fastest way to explain Threshold is to show it answering
- * the question. Every number here is from the database, not invented.
+ * The hero shows a real 9709/12 June 2026 ladder — grade a at 61/75 —
+ * because the fastest way to explain Threshold is to watch it answer
+ * the question. Every number here comes from the database.
  */
 export default function Home({ user }) {
   return (
@@ -13,27 +13,26 @@ export default function Home({ user }) {
       <header className="hero">
         <div className="hero__in">
           <h1>
-            Stop guessing what your <u>mocks actually mean</u>.
+            You got 58. <u>Now what?</u>
           </h1>
           <p className="hero__lede">
-            You scored 58 on Pure 1. Nobody tells you what that&rsquo;s worth.
-            Threshold checks it against every real Cambridge boundary on
-            record and shows you the gap.
+            Your teacher says &ldquo;good&rdquo;. Your friend swears it&rsquo;s an A.
+            Neither of them knows. Threshold checks your mark against every
+            boundary Cambridge has actually published.
           </p>
           <div className="hero__btns">
             <Link className="cta lemon" to={user ? '/predictor' : '/auth'}>
-              {user ? 'Go to my predictor' : 'Check my marks'}
+              {user ? 'My marks' : 'Check my marks'}
             </Link>
             <Link className="cta chalk" to="/boundaries">Browse boundaries</Link>
           </div>
 
           <div className="scale-block">
-            <span className="sticker">9709/12 &middot; Pure 1 &middot; M/J 2026</span>
+            <span className="sticker">9709/12 &middot; Pure 1 &middot; June 2026</span>
             <div className="scale-top">
               <span className="gap-num">3</span>
               <p className="gap-txt">
-                marks between 58 and a grade <b>a</b> in that session.
-                That&rsquo;s one question &mdash; not a different brain.
+                marks off an <b>A</b> that session. One question.
               </p>
             </div>
 
@@ -61,34 +60,36 @@ export default function Home({ user }) {
 
       <section className="sec pale">
         <div className="sec__in">
-          <h2>Boundaries move. A single number is a lie.</h2>
+          <h2>Same paper. An a at 53 one year, 61 the next.</h2>
           <p className="sec__lede">
-            The grade a line for Pure 1 has sat as low as 53 and as high as
-            61 in recent sessions. Threshold shows you the whole range, every
-            session on record, so a hard paper doesn&rsquo;t feel like a verdict.
+            Boundaries move every session, so one number tells you almost
+            nothing. Threshold shows you the whole range. A brutal paper
+            stops feeling like a verdict once you can see how brutal it was
+            for everyone.
           </p>
 
           <div className="tiles">
             <div className="tile">
-              <h3>Every published threshold</h3>
+              <h3>Straight from the source</h3>
               <p>
-                Maths, Physics, Chemistry, Biology and English Language.
-                Scraped straight from Cambridge&rsquo;s own documents, not
-                copied off a forum.
+                Every threshold Cambridge has published for Maths, Physics,
+                Chemistry, Biology and English Language. Read out of their
+                own documents.
               </p>
             </div>
             <div className="tile">
-              <h3>Drawn to scale</h3>
+              <h3>Drawn to size</h3>
               <p>
-                A 17-mark gap between b and a and a 9-mark gap between d and e
-                look identical in a table. They are not the same thing.
+                17 marks between b and a. 9 between d and e. In a table those
+                look identical. Here you can see which grade is a step and
+                which is a cliff.
               </p>
             </div>
             <div className="tile">
-              <h3>Free, no account</h3>
+              <h3>No sign-up wall</h3>
               <p>
-                The boundary browser needs no sign-up at all. An account is
-                only for tracking your own marks.
+                Boundaries are open to everyone, forever. You only need an
+                account if you want Threshold to remember your own marks.
               </p>
             </div>
           </div>
@@ -97,35 +98,35 @@ export default function Home({ user }) {
 
       <section className="sec">
         <div className="sec__in">
-          <h2>A grade is a number you can move.</h2>
+          <h2>Six papers in, you stop guessing.</h2>
           <p className="sec__lede">
-            Log what you scored on a past paper. Threshold runs it against
-            every published boundary for that component and tells you how
-            often that mark would have landed the grade you want.
+            Log what you scored. Threshold runs it against every real session
+            and tells you how often that mark got the grade you want, and how
+            far off you were when it didn&rsquo;t.
           </p>
 
           <div className="steps">
-            <Step n="1" t="Pick your papers"
-              d="Tick only the components you actually sit. Threshold warns you if the variants don't match a real timetable." />
-            <Step n="2" t="Log your marks"
-              d="Mark, session, timed or not. Untimed attempts are excluded from the forecast because they inflate the average." />
-            <Step n="3" t="See the honest read"
-              d="Average, spread, trend, and what that mark earned in each past session. Below four attempts it tells you it doesn't know yet." />
+            <Step n="1" t="Tick your papers"
+              d="Only the ones you actually sit. Pick variants that never appear together and Threshold tells you before you save, not after." />
+            <Step n="2" t="Log the mark"
+              d="Timed or untimed. Untimed ones stay out of the average, because a paper you did with the mark scheme open isn't a mark." />
+            <Step n="3" t="Get a straight answer"
+              d="Average, spread, whether you're climbing, and what that mark earned in every past session. Under four attempts it tells you it doesn't know yet." />
           </div>
         </div>
       </section>
 
       <section className="sec sun">
         <div className="sec__in">
-          <h2>Where the A* actually sits.</h2>
+          <h2>Ask anyone where the A* is. They go quiet.</h2>
           <p className="sec__lede">
-            A* is awarded on your weighted total across the whole subject,
-            never on one paper &mdash; which is why no other site can tell you
-            where you stand. Threshold weights each paper properly and checks
-            the total against every session.
+            A* isn&rsquo;t awarded on any single paper. It&rsquo;s your weighted
+            total across the whole subject, which is why no other site will
+            tell you. Threshold weights each paper properly and checks the
+            total against every session on record.
           </p>
           <Link className="cta" to={user ? '/overall' : '/auth'}>
-            {user ? 'See my total' : 'Get started free'}
+            {user ? 'See my total' : 'Find out where you stand'}
           </Link>
         </div>
       </section>

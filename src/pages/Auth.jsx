@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { signIn, signUp } from '../lib/supabase'
 
@@ -19,11 +19,11 @@ export default function Auth() {
     setError(null)
 
     if (!email.trim() || !password) {
-      setError('Enter your email and a password.')
+      setError('Email and password, please.')
       return
     }
     if (isUp && password.length < 8) {
-      setError('Use at least 8 characters.')
+      setError('Make it at least 8 characters.')
       return
     }
 
@@ -53,7 +53,7 @@ export default function Auth() {
         <header className="masthead">
           <h1>Check your email</h1>
           <p className="lede">
-            We sent a confirmation link to {email}. Open it, then sign in.
+            Confirmation link sent to {email}. Click it, then come back and sign in.
           </p>
         </header>
         <button className="btn btn--ghost" onClick={() => { setSent(false); setMode('in') }}>
@@ -67,10 +67,10 @@ export default function Auth() {
     <div className="page page--narrow">
       <header className="masthead">
         <p className="eyebrow">{isUp ? 'New account' : 'Welcome back'}</p>
-        <h1>{isUp ? 'Track your marks' : 'Sign in'}</h1>
+        <h1>{isUp ? 'Start tracking' : 'Sign in'}</h1>
         <p className="lede">
-          An account is only needed for the predictor. Grade boundaries
-          stay open to everyone.
+          Only needed if you want Threshold to remember your marks.
+          Boundaries stay free for everyone either way.
         </p>
       </header>
 
@@ -82,7 +82,7 @@ export default function Auth() {
               type="text"
               autoComplete="name"
               value={displayName}
-              placeholder="What should we call you?"
+              placeholder="First name is fine"
               onChange={(e) => setDisplayName(e.target.value)}
             />
           </label>
@@ -112,7 +112,7 @@ export default function Auth() {
         </label>
 
         <button className="btn" onClick={submit} disabled={busy}>
-          {busy ? 'Working…' : isUp ? 'Create account' : 'Sign in'}
+          {busy ? 'Workingâ€¦' : isUp ? 'Create account' : 'Sign in'}
         </button>
       </div>
 
@@ -134,9 +134,10 @@ export default function Auth() {
 /** Supabase error strings are for developers. These are for students. */
 function readable(msg = '') {
   const m = msg.toLowerCase()
-  if (m.includes('invalid login')) return 'That email and password don’t match.'
-  if (m.includes('already registered')) return 'That email already has an account. Sign in instead.'
-  if (m.includes('rate limit')) return 'Too many tries. Wait a minute, then try again.'
-  if (m.includes('password')) return 'Password needs to be at least 8 characters.'
+  if (m.includes('invalid login')) return 'That combination doesnâ€™t work. Try again.'
+  if (m.includes('already registered')) return 'You already have an account. Sign in instead.'
+  if (m.includes('rate limit')) return 'Too many attempts. Give it a minute.'
+  if (m.includes('password')) return 'Passwords need 8 characters or more.'
   return msg
 }
+

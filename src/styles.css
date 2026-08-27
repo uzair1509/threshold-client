@@ -656,3 +656,58 @@ h1,h2,h3,.wordmark{
   border-style:dashed;border-color:#B9C2BD;color:#8B9691;
   background:transparent;cursor:default;
 }
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css  â€” timetable
+   --------------------------------------------------------------- */
+
+.exams{
+  list-style:none;margin:0 0 8px;padding:0;
+  background:#fff;border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);overflow:hidden;
+}
+
+.day{
+  display:flex;gap:20px;align-items:flex-start;
+  padding:18px;border-bottom:2px solid #E3E0D6;color:var(--ink);
+}
+.exams li:last-child{ border-bottom:0 }
+.day.is-past{ background:#F4F2EA;color:#8B9691 }
+
+.day__when{
+  flex:0 0 86px;display:flex;flex-direction:column;gap:4px;
+  border-right:2px solid #E3E0D6;padding-right:16px;
+}
+.day__date{
+  font-family:Archivo,sans-serif;font-weight:800;font-size:19px;
+  letter-spacing:-.02em;
+}
+.day__away{
+  font-family:"IBM Plex Mono",monospace;font-size:13px;
+  color:var(--coral);
+}
+.day.is-past .day__away{ color:#8B9691 }
+
+.day__exams{ flex:1;display:flex;flex-direction:column;gap:12px }
+
+.slot{ display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline }
+.slot__code{
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;
+  min-width:82px;
+}
+.slot__name{ font-size:15px;color:#4C5A54;flex:1;min-width:150px }
+.day.is-past .slot__name{ color:#8B9691 }
+.slot__when{
+  font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.65;
+  white-space:nowrap;
+}
+
+@media(max-width:520px){
+  .day{ flex-direction:column;gap:12px }
+  .day__when{
+    flex-direction:row;align-items:baseline;gap:12px;
+    border-right:0;border-bottom:2px solid #E3E0D6;
+    padding:0 0 10px;width:100%;
+  }
+}
+
+.nav__links a, .nav__links .linkish{ white-space:nowrap }

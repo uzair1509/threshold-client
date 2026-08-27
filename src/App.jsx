@@ -15,6 +15,7 @@ import Overall from './pages/Overall'
 import Welcome from './pages/Welcome'
 import Home from './pages/Home'
 import Papers from './pages/Papers'
+import Timetable from './pages/Timetable'
 import './styles.css'
 
 function Placeholder({ title, body }) {
@@ -61,9 +62,10 @@ export default function App() {
           </NavLink>
           <div className="nav__links">
             <NavLink to="/boundaries">Boundaries</NavLink>
-            <NavLink to="/papers">Past papers</NavLink>
-            {user && <NavLink to="/subjects">My Papers</NavLink>}
+            <NavLink to="/papers">Papers</NavLink>
+            {user && <NavLink to="/subjects">My papers</NavLink>}
             <NavLink to="/predictor">Predictor</NavLink>
+            {user && <NavLink to="/timetable">Timetable</NavLink>}
             {user && <NavLink to="/overall">A*</NavLink>}
             {user ? (
               <button className="linkish linkish--out" onClick={() => signOut()}>Sign out</button>
@@ -100,6 +102,14 @@ export default function App() {
               element={
                 <RequireAuth user={user} ready={ready}>
                   <Welcome user={user} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/timetable"
+              element={
+                <RequireAuth user={user} ready={ready}>
+                  <Timetable user={user} />
                 </RequireAuth>
               }
             />

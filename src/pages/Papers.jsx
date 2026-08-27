@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getPaperLinksForSyllabus, getGradeAMarks, getSessions } from '../lib/queries'
 
@@ -10,7 +10,7 @@ const KIND_ORDER = ['qp', 'ms', 'er']
  *
  * Every session is listed, whether or not Cambridge has published
  * documents for it. Hiding empty sessions would make the library look
- * complete when it isn't — a student searching for June 2023 should see
+ * complete when it isn't â€” a student searching for June 2023 should see
  * that it exists and isn't available, not that it never happened.
  */
 export default function Papers() {
@@ -101,10 +101,10 @@ export default function Papers() {
     <div className="page">
       <header className="masthead">
         <p className="eyebrow">Past papers</p>
-        <h1>Paper, mark scheme, threshold</h1>
+        <h1>Paper, mark scheme, boundary</h1>
         <p className="lede">
-          Everything for one sitting on one row, with the grade a boundary
-          for that session next to it.
+          One row per sitting, with the grade a boundary for that session
+          sitting right next to it.
         </p>
       </header>
 
@@ -121,7 +121,7 @@ export default function Papers() {
         <label className="field">
           <span>Paper</span>
           <select value={paperFilter} onChange={(e) => setPaperFilter(e.target.value)}>
-            <option value="">Every paper</option>
+            <option value="">All papers</option>
             {paperNumbers.map((p) => (
               <option key={p} value={p}>Paper {p}</option>
             ))}
@@ -134,8 +134,8 @@ export default function Papers() {
             value={onlyWithDocs ? 'docs' : 'all'}
             onChange={(e) => setOnlyWithDocs(e.target.value === 'docs')}
           >
-            <option value="all">All sittings</option>
-            <option value="docs">Only with documents</option>
+            <option value="all">Show everything</option>
+            <option value="docs">Only what's available</option>
           </select>
         </label>
       </div>
@@ -144,10 +144,9 @@ export default function Papers() {
 
       <div className="warn">
         <p>
-          Cambridge publishes only a selection of past papers openly &mdash;
-          {' '}{withDocs} of {rows.length} sittings here have documents. The
-          rest exist but are only available to registered schools through
-          the School Support Hub.
+          Cambridge only puts a handful of papers online &mdash;
+          {' '}{withDocs} of {rows.length} sittings here have anything attached. The
+          rest exist, but only registered schools can get at them.
         </p>
       </div>
 
@@ -183,18 +182,18 @@ export default function Papers() {
                   </a>
                 ) : null,
               )}
-              {r.count === 0 && <span className="mini mini--none">Not published</span>}
+              {r.count === 0 && <span className="mini mini--none">Nothing yet</span>}
             </span>
           </li>
         ))}
       </ul>
 
       {visible.length === 0 && (
-        <p className="notice">Nothing matches that filter.</p>
+        <p className="notice">Nothing matches. Try widening the filters.</p>
       )}
 
       <p className="footnote">
-        Documents are hosted by Cambridge and open on their website.
+        Everything here opens on Cambridge's own website.
         Threshold is not affiliated with Cambridge Assessment International
         Education.
       </p>
@@ -205,3 +204,4 @@ export default function Papers() {
 function seriesRank(s) {
   return { 'F/M': 0, 'M/J': 1, 'O/N': 2 }[s] ?? 0
 }
+

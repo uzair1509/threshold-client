@@ -1,0 +1,361 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { downloadIcs } from '../lib/ics'
+import {
+  getMyComponents,
+  getTimetables,
+  getExamDates,
+  getMyZone,
+  setMyZone,
+} from '../lib/queries'
+
+const ZONES = ['1', '2', '3', '4', '5', '6', 'UK']
+const SITTING_LABEL = { am: 'Morning', pm: 'Afternoon', ev: 'Evening' }
+
+/**
+ * Exam timetable.
+ *
+ * Cambridge schedules mutually exclusive options in the same slot on
+ * purpose — 9709 papers 42, 52 and 62 all sit on one afternoon because
+ * a candidate takes exactly one of them. So a clash is only real when it
+ * involves papers the student has actually said they sit, which is why
+ * this page filters to their selection before looking for collisions.
+ */
+export default function Timetable({ user }) {
+  const [mine, setMine] = useState([])
+  const [tables, setTables] = useState([])
+  const [zone, setZone] = useState('')
+  const [timetableId, setTimetableId] = useState('')
+  const [exams, setExams] = useState([])
+
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    Promise.all([getMyComponents(), getTimetables(), getMyZone()])
+      .then(([cs, tts, z]) => {
+        setMine(cs ?? [])
+        setTables(tts ?? [])
+        if (z) setZone(z)
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  // Sessions available for the chosen zone, newest first.
+  const sessions = useMemo(() => {
+    return tables
+      .filter((t) => t.zone === zone)
+      .sort((a, b) => a.year - b.year || a.series.localeCompare(b.series))
+  }, [tables, zone])
+
+  useEffect(() => {
+    if (sessions.length > 0) setTimetableId(String(sessions[0].id))
+    else setTimetableId('')
+  }, [zone, sessions.length])
+
+  useEffect(() => {
+    if (!timetableId) return setExams([])
+    getExamDates(Number(timetableId)).then(setExams).catch((e) => setError(e.message))
+  }, [timetableId])
+
+  async function chooseZone(z) {
+    setZone(z)
+    setSaving(true)
+    try {
+      await setMyZone(z)
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const current = sessions.find((s) => String(s.id) === String(timetableId))
+
+  const mineIds = useMemo(
+    () => new Set(mine.map((c) => String(c.id))),
+    [mine],
+  )
+
+  // Only the student's own papers.
+  const yours = useMemo(
+    () => exams.filter((e) => mineIds.has(String(e.componentId))),
+    [exams, mineIds],
+  )
+
+  // Papers the student sits that this timetable has no date for. Usually
+  // a variant their zone doesn't run — silently showing four of five
+  // exams is how someone misses one.
+  const missing = useMemo(() => {
+    if (exams.length === 0) return []
+    const dated = new Set(yours.map((e) => String(e.componentId)))
+    return mine.filter((c) => !dated.has(String(c.id)))
+  }, [mine, yours, exams.length])
+
+  // Group by day so doubles are visible.
+  const days = useMemo(() => {
+    const map = new Map()
+    for (const e of yours) {
+      if (!map.has(e.date)) map.set(e.date, [])
+      map.get(e.date).push(e)
+    }
+    return [...map.entries()]
+      .map(([date, list]) => ({
+        date,
+        exams: list.sort((a, b) => a.sitting.localeCompare(b.sitting)),
+        // Two papers in DIFFERENT sittings on one day is a double.
+        // Two in the SAME sitting means the student picked options that
+        // can't both be sat, which the paper picker should have caught.
+        sittings: new Set(list.map((e) => e.sitting)).size,
+        sameSlot: list.length > new Set(list.map((e) => e.sitting)).size,
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date))
+  }, [yours])
+
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+
+  const upcoming = days.filter((d) => new Date(d.date) >= today)
+  const first = upcoming[0]
+  const daysTo = first ? Math.ceil((new Date(first.date) - today) / 86400000) : null
+
+  const doubles = days.filter((d) => d.exams.length > 1 && !d.sameSlot)
+  const conflicts = days.filter((d) => d.sameSlot)
+
+  // Tightest gap between consecutive exam days.
+  const tightest = useMemo(() => {
+    if (days.length < 2) return null
+    let min = Infinity
+    for (let i = 1; i < days.length; i++) {
+      const gap = Math.round(
+        (new Date(days[i].date) - new Date(days[i - 1].date)) / 86400000,
+      )
+      if (gap > 0 && gap < min) min = gap
+    }
+    return min === Infinity ? null : min
+  }, [days])
+
+  const span = days.length > 1
+    ? Math.round((new Date(days.at(-1).date) - new Date(days[0].date)) / 86400000) + 1
+    : days.length
+
+  if (loading) return <div className="page"><p className="notice">Loading&hellip;</p></div>
+
+  if (mine.length === 0) {
+    return (
+      <div className="page">
+        <header className="masthead">
+          <p className="eyebrow">Timetable</p>
+          <h1>Tell us what you sit</h1>
+          <p className="lede">
+            Threshold pulls your exams out of Cambridge&rsquo;s 40-page
+            timetable so you only see the four dates that matter.
+          </p>
+        </header>
+        <Link className="btn btn--auto" to="/subjects">Pick my papers</Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="page">
+      <header className="masthead">
+        <p className="eyebrow">Timetable</p>
+        <h1>{daysTo != null ? `${daysTo} days` : 'Your exams'}</h1>
+        <p className="lede">
+          {daysTo != null
+            ? `Until your first paper. Everything below is your zone's real timetable, not the whole 40 pages.`
+            : `Your papers, in the order you sit them.`}
+        </p>
+      </header>
+
+      {!zone && (
+        <div className="warn">
+          <p>
+            Which administrative zone is your school in? Zone 4 covers
+            Pakistan and India. Get this wrong and every date below is
+            wrong too.
+          </p>
+        </div>
+      )}
+
+      <div className="controls">
+        <label className="field">
+          <span>Zone</span>
+          <select value={zone} onChange={(e) => chooseZone(e.target.value)}>
+            <option value="">Choose your zone</option>
+            {ZONES.map((z) => (
+              <option key={z} value={z}>
+                {z === 'UK' ? 'United Kingdom' : `Zone ${z}`}
+              </option>
+            ))}
+          </select>
+        </label>
+
+        <label className="field">
+          <span>Series</span>
+          <select
+            value={timetableId}
+            onChange={(e) => setTimetableId(e.target.value)}
+            disabled={!zone}
+          >
+            {sessions.length === 0 && <option value="">Pick a zone first</option>}
+            {sessions.map((s) => (
+              <option key={s.id} value={s.id}>{s.series} {s.year}</option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error && <p className="notice notice--error">{error}</p>}
+      {saving && <p className="notice">Saving your zone&hellip;</p>}
+
+      {missing.length > 0 && (
+        <div className="warn">
+          <p>
+            {missing.length === 1 ? 'One of your papers is' : `${missing.length} of your papers are`}{' '}
+            not in this series&rsquo; timetable for zone {zone}:{' '}
+            <b>{missing.map((c) => `${c.syllabus_code}/${c.component_code}`).join(', ')}</b>.
+            Usually that means the variant belongs to another zone. Check{' '}
+            <Link className="linkish linkish--inline" to="/subjects">your papers</Link>{' '}
+            against the variant your centre runs.
+          </p>
+        </div>
+      )}
+
+      {zone && yours.length === 0 && (
+        <p className="notice">
+          None of your papers are in this series. Try the other one.
+        </p>
+      )}
+
+      {/* ---- the warnings that make this worth building ---- */}
+      {conflicts.length > 0 && (
+        <div className="warn">
+          {conflicts.map((d) => (
+            <p key={d.date}>
+              <b>{longDate(d.date)}</b> has {d.exams.length} of your papers in
+              the same sitting: {d.exams.map((e) => `${e.syllabusCode}/${e.componentCode}`).join(', ')}.
+              Cambridge only does that for papers you choose between, so
+              check <Link className="linkish linkish--inline" to="/subjects">your selection</Link>.
+            </p>
+          ))}
+        </div>
+      )}
+
+      {doubles.length > 0 && (
+        <div className="warn">
+          {doubles.map((d) => (
+            <p key={d.date}>
+              <b>{longDate(d.date)} is a double.</b>{' '}
+              {d.exams.map((e) => `${e.name ?? e.syllabusCode} (${SITTING_LABEL[e.sitting].toLowerCase()})`).join(', then ')}.
+              Revise one of them early.
+            </p>
+          ))}
+        </div>
+      )}
+
+      {yours.length > 0 && (
+        <>
+          <div className="stats">
+            <Stat label="Papers" value={yours.length} sub="this series" />
+            <Stat label="Exam days" value={days.length} sub={`across ${span} days`} />
+            <Stat label="Doubles" value={doubles.length} sub="two in one day" />
+            <Stat
+              label="Tightest gap"
+              value={tightest == null ? '—' : `${tightest}d`}
+              sub="between exam days"
+            />
+          </div>
+
+          <h2 className="section-title">
+            Your papers
+            <span className="section-note">zone {zone}</span>
+          </h2>
+
+          <div className="picker__actions">
+            <p className="picker__count">
+              Adds every paper to your phone, with an alarm the night before.
+            </p>
+            <button
+              className="btn btn--auto"
+              onClick={() => downloadIcs(yours, { zone, series: current?.series, year: current?.year })}
+            >
+              Add to my calendar
+            </button>
+          </div>
+
+          <ul className="exams">
+            {days.map((d) => {
+              const away = Math.ceil((new Date(d.date) - today) / 86400000)
+              const past = away < 0
+              return (
+                <li key={d.date} className={`day ${past ? 'is-past' : ''}`}>
+                  <div className="day__when">
+                    <span className="day__date">{shortDate(d.date)}</span>
+                    <span className="day__away">
+                      {past ? 'done' : away === 0 ? 'today' : `${away}d`}
+                    </span>
+                  </div>
+
+                  <div className="day__exams">
+                    {d.exams.map((e) => (
+                      <div key={e.componentId} className="slot">
+                        <span className="slot__code">
+                          {e.syllabusCode}/{e.componentCode}
+                        </span>
+                        <span className="slot__name">{e.name ?? ''}</span>
+                        <span className="slot__when">
+                          {SITTING_LABEL[e.sitting]}
+                          {e.durationMin ? ` · ${fmtDuration(e.durationMin)}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+
+          <p className="footnote">
+            Dates come from Cambridge&rsquo;s published timetable for zone{' '}
+            {zone}. They revise it occasionally, so check the official PDF
+            before you plan anything you can&rsquo;t undo.
+          </p>
+        </>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value, sub }) {
+  return (
+    <div className="stat">
+      <p className="stat__label">{label}</p>
+      <p className="stat__value">{value}</p>
+      <p className="stat__sub">{sub}</p>
+    </div>
+  )
+}
+
+function shortDate(iso) {
+  const d = new Date(iso)
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+function longDate(iso) {
+  const d = new Date(iso)
+  return d.toLocaleDateString('en-GB', {
+    weekday: 'long', day: 'numeric', month: 'long',
+  })
+}
+
+function fmtDuration(min) {
+  const h = Math.floor(min / 60)
+  const m = min % 60
+  if (h && m) return `${h}h ${m}m`
+  if (h) return `${h}h`
+  return `${m}m`
+}

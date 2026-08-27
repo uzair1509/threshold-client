@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getMyComponents,
@@ -137,11 +137,11 @@ export default function Predictor({ user }) {
           <p className="eyebrow">Predictor</p>
           <h1>Pick your papers first</h1>
           <p className="lede">
-            The predictor works off the papers you actually sit. Choose them
-            once and every mark you log lands in the right place.
+            Threshold needs to know which papers you sit. Takes about ten
+            seconds and you never have to do it again.
           </p>
         </header>
-        <Link className="btn btn--auto" to="/subjects">Choose my papers</Link>
+        <Link className="btn btn--auto" to="/subjects">Pick my papers</Link>
       </div>
     )
   }
@@ -153,10 +153,10 @@ export default function Predictor({ user }) {
     <div className="page">
       <header className="masthead">
         <p className="eyebrow">Predictor</p>
-        <h1>What your marks are worth</h1>
+        <h1>What your marks are actually worth</h1>
         <p className="lede">
-          Log a past paper and Threshold checks it against every published
-          boundary for that component.
+          Log a paper. Threshold checks it against every session Cambridge
+          has ever published for it.
         </p>
       </header>
 
@@ -191,16 +191,16 @@ export default function Predictor({ user }) {
         ) : (
           <div className="stats">
             <Stat label="Average" value={forecast.mean} sub={maxMark ? `out of ${maxMark}` : ''} />
-            <Stat label="Spread" value={forecast.sd == null ? '—' : `±${forecast.sd}`} sub="marks" />
+            <Stat label="Spread" value={forecast.sd == null ? 'â€”' : `Â±${forecast.sd}`} sub="marks" />
             <Stat
               label="Trend"
               value={forecast.trend > 0 ? `+${forecast.trend}` : forecast.trend}
-              sub="recent vs early"
+              sub="lately vs early on"
             />
             <Stat
               label="Most often"
-              value={forecast.modalGrade ? forecast.modalGrade.toUpperCase() : '—'}
-              sub="grade for that mark"
+              value={forecast.modalGrade ? forecast.modalGrade.toUpperCase() : 'â€”'}
+              sub="what that mark gets"
             />
           </div>
         )}
@@ -209,18 +209,18 @@ export default function Predictor({ user }) {
           <p className="footnote">
             That average cleared grade a in{' '}
             {Math.round((forecast.gradeShareA ?? 0) * boundaries.length)} of{' '}
-            {boundaries.length} past sessions. This is what happened before,
-            not a probability about you.{' '}
+            {boundaries.length} past sessions. That's what happened before. It isn't a promise about your
+            session.{' '}
             {forecast.marksToNext.n > 0 &&
-              `Next grade up is ${forecast.marksToNext.mean} marks away on average (${forecast.marksToNext.min}–${forecast.marksToNext.max} depending on the session).`}
+              `Next grade up is ${forecast.marksToNext.mean} marks away on average (${forecast.marksToNext.min}â€“${forecast.marksToNext.max} depending on the session).`}
           </p>
         )}
 
         {forecast.excludedUntimed > 0 && (
           <p className="footnote">
             {forecast.excludedUntimed} untimed attempt
-            {forecast.excludedUntimed === 1 ? ' is' : 's are'} excluded — untimed
-            marks inflate the average.
+            {forecast.excludedUntimed === 1 ? ' is' : 's are'} excluded â€” a paper done in your own time
+            isn't a mark.
           </p>
         )}
       </section>
@@ -292,11 +292,11 @@ export default function Predictor({ user }) {
         <div className="picker__actions">
           <p className="picker__count">
             {topics.length === 0
-              ? 'Topic breakdown not available for this paper yet'
-              : 'Topic marks are optional'}
+              ? 'No topic list for this paper yet'
+              : 'Skip the topics if you cannot remember'}
           </p>
           <button className="btn btn--auto" onClick={save} disabled={saving}>
-            {saving ? 'Saving…' : 'Log this attempt'}
+            {saving ? 'Savingâ€¦' : 'Save it'}
           </button>
         </div>
       </section>
@@ -305,8 +305,8 @@ export default function Predictor({ user }) {
       {attempts.length > 0 && (
         <section>
           <h2 className="section-title">
-            Your attempts
-            <span className="section-note">{attempts.length} logged</span>
+            Everything you've logged
+            <span className="section-note">{attempts.length} papers</span>
           </h2>
           <div className="table-wrap">
             <table className="thresholds">
@@ -325,11 +325,11 @@ export default function Predictor({ user }) {
                     <th scope="row">
                       {a.exam_sessions
                         ? `${a.exam_sessions.series} ${a.exam_sessions.year}`
-                        : '—'}
+                        : 'â€”'}
                     </th>
                     <td>{a.raw_mark}{maxMark ? `/${maxMark}` : ''}</td>
                     <td>{a.timed ? 'Timed' : 'Untimed'}</td>
-                    <td>{a.taken_at ? String(a.taken_at).slice(0, 10) : '—'}</td>
+                    <td>{a.taken_at ? String(a.taken_at).slice(0, 10) : 'â€”'}</td>
                     <td>
                       <button className="linkish linkish--inline" onClick={() => remove(a.id)}>
                         Remove
@@ -350,8 +350,10 @@ function Stat({ label, value, sub }) {
   return (
     <div className="stat">
       <p className="stat__label">{label}</p>
-      <p className="stat__value">{value ?? '—'}</p>
+      <p className="stat__value">{value ?? 'â€”'}</p>
       <p className="stat__sub">{sub}</p>
     </div>
   )
 }
+
+

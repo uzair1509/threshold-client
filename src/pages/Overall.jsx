@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getMyComponents,
@@ -123,11 +123,11 @@ export default function Overall() {
           <p className="eyebrow">Overall grade</p>
           <h1>Pick your papers first</h1>
           <p className="lede">
-            A* is awarded on your total across every paper, so Threshold
-            needs to know which ones you sit.
+            Your A* depends on every paper together, so Threshold needs to
+            know which ones you sit.
           </p>
         </header>
-        <Link className="btn btn--auto" to="/subjects">Choose my papers</Link>
+        <Link className="btn btn--auto" to="/subjects">Pick my papers</Link>
       </div>
     )
   }
@@ -136,11 +136,11 @@ export default function Overall() {
     <div className="page">
       <header className="masthead">
         <p className="eyebrow">Overall grade</p>
-        <h1>Where the A* actually sits</h1>
+        <h1>Where your A* actually sits</h1>
         <p className="lede">
-          Cambridge awards A* on your weighted total across the whole
-          subject, never on a single paper. This is that total, checked
-          against every session on record.
+          A* comes off your weighted total across the whole subject, never
+          off one paper. Here's your total, against every session on
+          record.
         </p>
       </header>
 
@@ -208,8 +208,8 @@ export default function Overall() {
 
       {!complete && (
         <p className="notice">
-          Log at least one attempt on every paper in this subject and
-          Threshold can work out your overall grade.{' '}
+          One mark on every paper and Threshold can work out your total.
+          Missing one paper means there's no total to work out.{' '}
           <Link className="linkish linkish--inline" to="/predictor">
             Log an attempt
           </Link>
@@ -254,12 +254,12 @@ export default function Overall() {
           </h2>
 
           <div className="stats">
-            <Stat label="A* sessions" value={`${aStarCount}/${sessions.length}`} sub="would have reached A*" />
-            <Stat label="A or better" value={`${aOrBetter}/${sessions.length}`} sub="out of every session" />
+            <Stat label="A* sessions" value={`${aStarCount}/${sessions.length}`} sub="you'd have got it" />
+            <Stat label="A or better" value={`${aOrBetter}/${sessions.length}`} sub="of the sessions on record" />
             <Stat
               label="A* line"
               value={`${Math.min(...sessions.map((s) => s.grades['a*'] ?? Infinity))}\u2013${Math.max(...sessions.map((s) => s.grades['a*'] ?? 0))}`}
-              sub="lowest to highest"
+              sub="kindest to cruellest"
             />
             <Stat label="Your total" value={weightedTotal} sub={maxWeighted ? `out of ${maxWeighted}` : ''} />
           </div>
@@ -298,13 +298,13 @@ export default function Overall() {
           </div>
 
           <p className="footnote">
-            This is what your current average would have earned in each
-            past session, not a prediction about the session you sit. The
+            This is what your current average would have earned in each past
+            session. It isn't a prediction about the one you sit. The
             A* line has moved by{' '}
             {Math.max(...sessions.map((s) => s.grades['a*'] ?? 0)) -
               Math.min(...sessions.map((s) => s.grades['a*'] ?? Infinity))}{' '}
-            marks across these sessions, so treat any single number as a
-            range.
+            marks across these sessions. Anyone quoting you a single number
+            is guessing.
           </p>
         </section>
       )}
@@ -321,3 +321,4 @@ function Stat({ label, value, sub }) {
     </div>
   )
 }
+

@@ -51,8 +51,8 @@ export default function Boundaries() {
         <p className="eyebrow">Cambridge International</p>
         <h1>Grade boundaries</h1>
         <p className="lede">
-          Every published threshold, from every session, in one place.
-          No account needed.
+          Every boundary Cambridge has published, for every session.
+          No account, no ads, no fourteen tabs.
         </p>
       </header>
 
@@ -111,16 +111,16 @@ export default function Boundaries() {
 
       {!componentId && !error && (
         <p className="notice">
-          Pick a subject and paper to see every session on record.
+          Pick a subject and a paper. You'll get every session on record.
         </p>
       )}
 
-      {loading && <p className="notice">Loading thresholds&hellip;</p>}
+      {loading && <p className="notice">Getting the boundaries&hellip;</p>}
 
       {!loading && componentId && sessions.length === 0 && !error && (
         <p className="notice">
-          No published thresholds for this paper yet. Cambridge doesn&rsquo;t
-          release them for every component.
+          Cambridge hasn't published boundaries for this one. They don&rsquo;t
+          do it for every paper.
         </p>
       )}
 
@@ -128,7 +128,7 @@ export default function Boundaries() {
         <section className="ladder-block">
           <h2 className="section-title">
             {latest.series} {latest.year}
-            <span className="section-note">most recent session</span>
+            <span className="section-note">latest session</span>
           </h2>
           <ThresholdLadder
             grades={latest.grades}
@@ -136,7 +136,7 @@ export default function Boundaries() {
             mark={markNum}
           />
           <p className="ladder-caption">
-            Bands drawn to scale out of {maxMark}.
+            Bands sized to the real marks, out of {maxMark}.
           </p>
         </section>
       )}
@@ -145,7 +145,7 @@ export default function Boundaries() {
         <section>
           <h2 className="section-title">
             All sessions
-            <span className="section-note">{sessions.length} on record</span>
+            <span className="section-note">{sessions.length} sessions</span>
           </h2>
 
           <div className="table-wrap">
@@ -198,3 +198,4 @@ export default function Boundaries() {
     </div>
   )
 }
+

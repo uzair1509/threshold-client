@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents, getSessions, logAttempt } from '../lib/queries'
@@ -8,7 +8,7 @@ import { checkSelection } from '../lib/combinations'
  * Two-step onboarding.
  *
  * Step 1 shows every subject at once rather than making the student
- * cycle a dropdown — most people sit three or four subjects and want
+ * cycle a dropdown â€” most people sit three or four subjects and want
  * to tick them in one pass.
  *
  * Step 2 asks for a single mark, because a predictor with no attempts
@@ -38,7 +38,7 @@ export default function Welcome({ user }) {
         setSyllabuses(syl)
         setSessions(ss ?? [])
         setPicked(new Set((mine ?? []).map((c) => String(c.id))))
-        // Load every subject's papers up front — five small queries.
+        // Load every subject's papers up front â€” five small queries.
         const entries = await Promise.all(
           syl.map(async (s) => [s.code, await fetchComponents(s.code)]),
         )
@@ -113,11 +113,11 @@ export default function Welcome({ user }) {
     <div className="page">
       <header className="masthead">
         <p className="eyebrow">Step {step} of 2</p>
-        <h1>{step === 1 ? 'Which papers do you sit?' : 'Log one mark'}</h1>
+        <h1>{step === 1 ? 'Which papers do you sit?' : 'Now one mark'}</h1>
         <p className="lede">
           {step === 1
-            ? 'Tick only the papers you actually take. Everything Threshold shows you is built off this.'
-            : 'One past paper is enough to start. The forecast sharpens once you have four.'}
+            ? 'Tick the ones you actually sit. Everything else on Threshold is built off this answer.'
+            : 'One paper is enough to start. It gets sharp at four.'}
         </p>
       </header>
 
@@ -175,7 +175,7 @@ export default function Welcome({ user }) {
           <div className="picker__actions">
             <p className="picker__count">
               {picked.size === 0
-                ? 'Nothing picked yet'
+                ? 'Nothing ticked yet'
                 : `${picked.size} paper${picked.size === 1 ? '' : 's'} selected`}
             </p>
             <button className="btn btn--auto" onClick={savePapers} disabled={busy}>
@@ -221,7 +221,7 @@ export default function Welcome({ user }) {
 
           <div className="picker__actions">
             <button className="linkish linkish--inline" onClick={() => navigate('/predictor')}>
-              Skip for now
+              I'll do this later
             </button>
             <button className="btn btn--auto" onClick={saveFirstMark} disabled={busy}>
               {busy ? 'Saving\u2026' : 'Done'}
@@ -232,3 +232,4 @@ export default function Welcome({ user }) {
     </div>
   )
 }
+

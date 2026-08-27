@@ -1,7 +1,7 @@
-import { sb } from './supabase'
+﻿import { sb } from './supabase'
 
 // ===============================================================
-// REFERENCE DATA — readable without a session
+// REFERENCE DATA â€” readable without a session
 // ===============================================================
 
 /**
@@ -106,7 +106,7 @@ export async function getTopics(syllabusCode) {
   return data
 }
 
-/** Full boundary history for one component — powers the scale graphic. */
+/** Full boundary history for one component â€” powers the scale graphic. */
 export async function getBoundaryHistory(componentId) {
   const { data, error } = await sb
     .from('component_thresholds')
@@ -127,7 +127,7 @@ export async function getBoundaryHistory(componentId) {
 }
 
 // ===============================================================
-// USER DATA — requires a session; RLS scopes every row to auth.uid()
+// USER DATA â€” requires a session; RLS scopes every row to auth.uid()
 // ===============================================================
 
 export async function getProfile() {
@@ -233,7 +233,7 @@ export async function getMySummary(componentId) {
   return componentId ? data[0] ?? null : data
 }
 
-/** Marks lost per topic — the "where the marks are going" panel. */
+/** Marks lost per topic â€” the "where the marks are going" panel. */
 export async function getMyTopicLosses(componentId) {
   const { data, error } = await sb
     .from('my_topic_losses')
@@ -267,7 +267,7 @@ export async function gradeForMark(componentId, rawMark) {
  * Every past session's syllabus-level thresholds for one combination
  * of papers, with the margin against a given weighted total.
  *
- * componentCodes: ['11','31','41','51'] â€” must be exactly the papers
+ * componentCodes: ['11','31','41','51'] Ã¢â‚¬â€ must be exactly the papers
  * the student sits. Carry-forward rows are excluded server-side.
  *
  * -> [{ session_id, series, year, components, max_weighted_mark,
@@ -337,7 +337,7 @@ export async function getTopicsForComponent(syllabusCode, paperNumber) {
 /**
  * Paper documents for one syllabus, grouped by session and component.
  *
- * Cambridge publishes only a subset openly â€” most sessions have no
+ * Cambridge publishes only a subset openly Ã¢â‚¬â€ most sessions have no
  * documents at all. The UI shows every session regardless and marks the
  * gaps, because "nothing here" is more honest than hiding the row.
  */
@@ -365,7 +365,7 @@ export async function getPaperLinksForSyllabus(syllabusCode) {
   }))
 }
 
-/** Grade-a raw mark per (component, session) â€” shown beside each paper. */
+/** Grade-a raw mark per (component, session) Ã¢â‚¬â€ shown beside each paper. */
 export async function getGradeAMarks(syllabusCode) {
   const { data, error } = await sb
     .from('component_thresholds')
@@ -380,3 +380,63 @@ export async function getGradeAMarks(syllabusCode) {
   }
   return map
 }
+
+// ===============================================================
+// TIMETABLE
+// One timetable per (session, zone) Ã¢â‚¬â€ Zone 4 sits a paper on a
+// different day from Zone 1, so the zone is never optional.
+// ===============================================================
+
+/** Every (series, year, zone) Threshold has dates for. */
+export async function getTimetables() {
+  const { data, error } = await sb
+    .from('timetables')
+    .select('id, zone, exam_sessions!inner ( id, series, year )')
+  if (error) throw error
+
+  return (data ?? []).map((r) => ({
+    id: r.id,
+    zone: r.zone,
+    sessionId: r.exam_sessions.id,
+    series: r.exam_sessions.series,
+    year: r.exam_sessions.year,
+  }))
+}
+
+/** Dated exams for one timetable, oldest first. */
+export async function getExamDates(timetableId) {
+  const { data, error } = await sb
+    .from('exam_dates')
+    .select(`
+      exam_date, sitting, duration_min,
+      components!inner ( id, syllabus_code, component_code, name, paper_number )
+    `)
+    .eq('timetable_id', timetableId)
+    .order('exam_date')
+  if (error) throw error
+
+  return (data ?? []).map((r) => ({
+    componentId: r.components.id,
+    syllabusCode: r.components.syllabus_code,
+    componentCode: r.components.component_code,
+    name: r.components.name,
+    paperNumber: r.components.paper_number,
+    date: r.exam_date,
+    sitting: r.sitting,
+    durationMin: r.duration_min,
+  }))
+}
+
+/** The student's zone, if they've told us. */
+export async function getMyZone() {
+  const { data, error } = await sb.from('profiles').select('zone').single()
+  if (error) throw error
+  return data?.zone ?? null
+}
+
+export async function setMyZone(zone) {
+  const { error } = await sb.from('profiles').update({ zone }).eq('id', (await sb.auth.getUser()).data.user.id)
+  if (error) throw error
+}
+
+
