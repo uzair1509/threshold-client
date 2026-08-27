@@ -14,6 +14,7 @@ import Predictor from './pages/Predictor'
 import Overall from './pages/Overall'
 import Welcome from './pages/Welcome'
 import Home from './pages/Home'
+import Papers from './pages/Papers'
 import './styles.css'
 
 function Placeholder({ title, body }) {
@@ -56,11 +57,12 @@ export default function App() {
               <rect x="6" y="26" width="52" height="11" rx="2" fill="#A8D8EC" stroke="#08201A" strokeWidth="3"/>
               <rect x="6" y="12" width="52" height="11" rx="2" fill="#FF5C39" stroke="#08201A" strokeWidth="3"/>
             </svg>
-            <span>Thres<i>hold</i></span>
+            <span>Thresh<i>old</i></span>
           </NavLink>
           <div className="nav__links">
             <NavLink to="/boundaries">Boundaries</NavLink>
-            {user && <NavLink to="/subjects">My papers</NavLink>}
+            <NavLink to="/papers">Past papers</NavLink>
+            {user && <NavLink to="/subjects">My Papers</NavLink>}
             <NavLink to="/predictor">Predictor</NavLink>
             {user && <NavLink to="/overall">A*</NavLink>}
             {user ? (
@@ -75,6 +77,7 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home user={user} />} />
             <Route path="/boundaries" element={<Boundaries />} />
+            <Route path="/papers" element={<Papers />} />
             <Route path="/auth" element={<Auth />} />
             <Route
               path="/subjects"

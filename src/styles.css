@@ -610,3 +610,49 @@ h1,h2,h3,.wordmark{
   padding:8px 13px;
   margin:0;
 }
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css  â€” papers list
+   --------------------------------------------------------------- */
+
+.papers{
+  list-style:none;margin:0 0 8px;padding:0;
+  background:#fff;border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);overflow:hidden;
+}
+
+.paper{
+  display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+  padding:16px 18px;border-bottom:2px solid #E3E0D6;color:var(--ink);
+}
+.papers li:last-child{ border-bottom:0 }
+.paper:hover{ background:#FAF8F1 }
+.paper.is-empty{ background:#F4F2EA;color:#7C8983 }
+.paper.is-empty:hover{ background:#EFEDE4 }
+
+.paper__code{
+  font-family:"IBM Plex Mono",monospace;font-size:15px;
+  min-width:172px;font-weight:500;
+}
+
+.paper__desc{ font-size:15px;color:#4C5A54;flex:1;min-width:190px }
+.paper.is-empty .paper__desc{ color:#8B9691 }
+.paper__desc em{
+  font-style:normal;display:block;
+  font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.7;
+}
+
+.paper__acts{ display:flex;gap:8px;flex-wrap:wrap }
+
+.mini{
+  font-family:"Space Grotesk",sans-serif;font-weight:500;font-size:13px;
+  padding:7px 13px;border:2px solid var(--ink);border-radius:4px;
+  text-decoration:none;color:var(--ink);background:#fff;white-space:nowrap;
+}
+.mini:hover{ background:var(--lemon) }
+.mini.red{ border-color:var(--coral);color:var(--coral) }
+.mini.red:hover{ background:var(--coral);color:var(--ink) }
+
+.mini--none{
+  border-style:dashed;border-color:#B9C2BD;color:#8B9691;
+  background:transparent;cursor:default;
+}
