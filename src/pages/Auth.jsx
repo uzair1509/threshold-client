@@ -30,10 +30,12 @@ export default function Auth() {
     setBusy(true)
     try {
       if (isUp) {
-        await signUp(email.trim(), password, displayName.trim() || null)
-        // Supabase may require email confirmation depending on project
-        // settings, in which case there's no session yet.
-        setSent(true)
+        const created = await signUp(email.trim(), password, displayName.trim() || null)
+        // With email confirmation off, signUp returns a live session and
+        // the student should land straight in onboarding rather than on
+        // a page telling them to check an inbox.
+        if (created) navigate('/welcome')
+        else setSent(true)
       } else {
         await signIn(email.trim(), password)
         navigate('/predictor')

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+﻿import { useEffect, useState } from 'react'
 import {
   BrowserRouter,
   Routes,
@@ -11,6 +11,9 @@ import Boundaries from './pages/Boundaries'
 import Auth from './pages/Auth'
 import Subjects from './pages/Subjects'
 import Predictor from './pages/Predictor'
+import Overall from './pages/Overall'
+import Welcome from './pages/Welcome'
+import Home from './pages/Home'
 import './styles.css'
 
 function Placeholder({ title, body }) {
@@ -47,13 +50,21 @@ export default function App() {
     <BrowserRouter>
       <div className="shell">
         <nav className="nav">
-          <NavLink to="/boundaries" className="wordmark">Threshold</NavLink>
+          <NavLink to="/" className="wordmark">
+            <svg className="wordmark__logo" viewBox="0 0 64 64" aria-hidden="true">
+              <rect x="6" y="40" width="52" height="11" rx="2" fill="#F5D13F" stroke="#08201A" strokeWidth="3"/>
+              <rect x="6" y="26" width="52" height="11" rx="2" fill="#A8D8EC" stroke="#08201A" strokeWidth="3"/>
+              <rect x="6" y="12" width="52" height="11" rx="2" fill="#FF5C39" stroke="#08201A" strokeWidth="3"/>
+            </svg>
+            <span>Thres<i>hold</i></span>
+          </NavLink>
           <div className="nav__links">
             <NavLink to="/boundaries">Boundaries</NavLink>
             {user && <NavLink to="/subjects">My papers</NavLink>}
             <NavLink to="/predictor">Predictor</NavLink>
+            {user && <NavLink to="/overall">A*</NavLink>}
             {user ? (
-              <button className="linkish" onClick={() => signOut()}>Sign out</button>
+              <button className="linkish linkish--out" onClick={() => signOut()}>Sign out</button>
             ) : (
               <NavLink to="/auth">Sign in</NavLink>
             )}
@@ -62,7 +73,7 @@ export default function App() {
 
         <main>
           <Routes>
-            <Route path="/" element={<Navigate to="/boundaries" replace />} />
+            <Route path="/" element={<Home user={user} />} />
             <Route path="/boundaries" element={<Boundaries />} />
             <Route path="/auth" element={<Auth />} />
             <Route
@@ -78,6 +89,22 @@ export default function App() {
               element={
                 <RequireAuth user={user} ready={ready}>
                   <Predictor user={user} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/welcome"
+              element={
+                <RequireAuth user={user} ready={ready}>
+                  <Welcome user={user} />
+                </RequireAuth>
+              }
+            />
+            <Route
+              path="/overall"
+              element={
+                <RequireAuth user={user} ready={ready}>
+                  <Overall />
                 </RequireAuth>
               }
             />
@@ -103,3 +130,4 @@ export default function App() {
     </BrowserRouter>
   )
 }
+

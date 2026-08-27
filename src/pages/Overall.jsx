@@ -1,0 +1,323 @@
+import { useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import {
+  getMyComponents,
+  getAllMySummaries,
+  syllabusForecast,
+  getSyllabusCombinations,
+} from '../lib/queries'
+import { checkSelection } from '../lib/combinations'
+
+const GRADE_ORDER = ['a*', 'a', 'b', 'c', 'd', 'e']
+
+/**
+ * Syllabus-level view.
+ *
+ * A* is awarded on the WEIGHTED total across every paper, so this is
+ * the only place it can honestly appear. Each paper's mean raw mark is
+ * scaled by its own weighting (only Paper 3 is ever scaled down) and
+ * summed, then checked against every past session's A* line.
+ */
+export default function Overall() {
+  const [mine, setMine] = useState([])
+  const [summaries, setSummaries] = useState([])
+  const [syllabus, setSyllabus] = useState('')
+  const [rows, setRows] = useState([])
+  const [available, setAvailable] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+
+  useEffect(() => {
+    Promise.all([getMyComponents(), getAllMySummaries()])
+      .then(([cs, ss]) => {
+        setMine(cs ?? [])
+        setSummaries(ss ?? [])
+        const codes = [...new Set((cs ?? []).map((c) => c.syllabus_code))]
+        if (codes.length > 0) setSyllabus(codes[0])
+      })
+      .catch((e) => setError(e.message))
+      .finally(() => setLoading(false))
+  }, [])
+
+  const syllabuses = useMemo(
+    () => [...new Set(mine.map((c) => c.syllabus_code))],
+    [mine],
+  )
+
+  // Papers the student sits for the chosen syllabus, with their means.
+  const papers = useMemo(() => {
+    return mine
+      .filter((c) => c.syllabus_code === syllabus)
+      .map((c) => {
+        const s = summaries.find((x) => String(x.component_id) === String(c.id))
+        const weighting =
+          c.max_raw_mark && c.max_weighted_mark
+            ? c.max_weighted_mark / c.max_raw_mark
+            : 1
+        return {
+          ...c,
+          attempts: s?.attempts ?? 0,
+          mean: s?.mean_mark == null ? null : Number(s.mean_mark),
+          weighting,
+          weighted:
+            s?.mean_mark == null ? null : Number(s.mean_mark) * weighting,
+        }
+      })
+      .sort((a, b) => a.component_code.localeCompare(b.component_code))
+  }, [mine, summaries, syllabus])
+
+  const complete = papers.length > 0 && papers.every((p) => p.attempts > 0)
+  const weightedTotal = complete
+    ? Math.round(papers.reduce((a, p) => a + p.weighted, 0))
+    : null
+
+  useEffect(() => {
+    if (!syllabus) return
+    getSyllabusCombinations(syllabus).then(setAvailable).catch(() => setAvailable([]))
+  }, [syllabus])
+
+  useEffect(() => {
+    if (!complete || weightedTotal == null) { setRows([]); return }
+    const codes = papers.map((p) => String(p.component_code))
+    syllabusForecast(syllabus, codes, weightedTotal)
+      .then(setRows)
+      .catch((e) => setError(e.message))
+  }, [syllabus, complete, weightedTotal])
+
+  // One object per session, grades folded in.
+  const sessions = useMemo(() => {
+    const map = new Map()
+    for (const r of rows) {
+      if (!map.has(r.session_id)) {
+        map.set(r.session_id, {
+          id: r.session_id,
+          series: r.series,
+          year: r.year,
+          max: r.max_weighted_mark,
+          grades: {},
+        })
+      }
+      map.get(r.session_id).grades[r.grade] = r.threshold
+    }
+    return [...map.values()]
+  }, [rows])
+
+  const maxWeighted = sessions[0]?.max ?? null
+
+  // What grade the total would have earned, per session.
+  const earned = sessions.map((s) => {
+    for (const g of GRADE_ORDER) {
+      if (s.grades[g] != null && weightedTotal >= s.grades[g]) return g
+    }
+    return 'u'
+  })
+  const aStarCount = earned.filter((g) => g === 'a*').length
+  const aOrBetter = earned.filter((g) => g === 'a*' || g === 'a').length
+
+  if (loading) return <div className="page"><p className="notice">Loading&hellip;</p></div>
+
+  if (syllabuses.length === 0) {
+    return (
+      <div className="page">
+        <header className="masthead">
+          <p className="eyebrow">Overall grade</p>
+          <h1>Pick your papers first</h1>
+          <p className="lede">
+            A* is awarded on your total across every paper, so Threshold
+            needs to know which ones you sit.
+          </p>
+        </header>
+        <Link className="btn btn--auto" to="/subjects">Choose my papers</Link>
+      </div>
+    )
+  }
+
+  return (
+    <div className="page">
+      <header className="masthead">
+        <p className="eyebrow">Overall grade</p>
+        <h1>Where the A* actually sits</h1>
+        <p className="lede">
+          Cambridge awards A* on your weighted total across the whole
+          subject, never on a single paper. This is that total, checked
+          against every session on record.
+        </p>
+      </header>
+
+      <div className="controls">
+        <label className="field">
+          <span>Subject</span>
+          <select value={syllabus} onChange={(e) => setSyllabus(e.target.value)}>
+            {syllabuses.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
+      </div>
+
+      {error && <p className="notice notice--error">{error}</p>}
+
+      {/* ---- the papers that make up the total ---- */}
+      <section>
+        <h2 className="section-title">
+          Your papers
+          <span className="section-note">
+            {complete ? 'all logged' : 'incomplete'}
+          </span>
+        </h2>
+
+        <div className="table-wrap">
+          <table className="thresholds">
+            <thead>
+              <tr>
+                <th scope="col">Paper</th>
+                <th scope="col">Average</th>
+                <th scope="col">Weighting</th>
+                <th scope="col">Weighted</th>
+              </tr>
+            </thead>
+            <tbody>
+              {papers.map((p) => (
+                <tr key={p.id}>
+                  <th scope="row">{p.component_code}</th>
+                  <td>
+                    {p.mean == null
+                      ? 'not logged'
+                      : `${Math.round(p.mean * 10) / 10}/${p.max_raw_mark}`}
+                  </td>
+                  <td>
+                    {p.weighting === 1
+                      ? '1:1'
+                      : `${p.max_raw_mark}\u2192${p.max_weighted_mark}`}
+                  </td>
+                  <td>{p.weighted == null ? '\u00b7' : Math.round(p.weighted)}</td>
+                </tr>
+              ))}
+              {complete && (
+                <tr>
+                  <th scope="row">Total</th>
+                  <td></td>
+                  <td></td>
+                  <td className="is-earned">
+                    {weightedTotal}{maxWeighted ? `/${maxWeighted}` : ''}
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {!complete && (
+        <p className="notice">
+          Log at least one attempt on every paper in this subject and
+          Threshold can work out your overall grade.{' '}
+          <Link className="linkish linkish--inline" to="/predictor">
+            Log an attempt
+          </Link>
+        </p>
+      )}
+
+      {/* ---- what it would have earned ---- */}
+      {complete && rows.length === 0 && available.length > 0 && (
+        <>
+          <div className="warn">
+            <p>
+              No published session matches this exact set of papers
+              ({papers.map((p) => p.component_code).join(', ')}), so there is
+              no A* line to check against.
+            </p>
+            {checkSelection(papers.map((p) => String(p.component_code))).map((w, i) => (
+              <p key={i}>{w}</p>
+            ))}
+          </div>
+
+          <h2 className="section-title">
+            Combinations Cambridge publishes
+            <span className="section-note">for {syllabus}</span>
+          </h2>
+          <ul className="combos">
+            {available.map((c) => <li key={c}>{c}</li>)}
+          </ul>
+          <p className="footnote">
+            Pick one of these in{' '}
+            <Link className="linkish linkish--inline" to="/subjects">My papers</Link>.
+            The last digit is the variant, and your exam centre's region
+            decides it &mdash; so every paper you sit shares the same one.
+          </p>
+        </>
+      )}
+
+      {complete && sessions.length > 0 && (
+        <section>
+          <h2 className="section-title">
+            Against every session
+            <span className="section-note">{sessions.length} on record</span>
+          </h2>
+
+          <div className="stats">
+            <Stat label="A* sessions" value={`${aStarCount}/${sessions.length}`} sub="would have reached A*" />
+            <Stat label="A or better" value={`${aOrBetter}/${sessions.length}`} sub="out of every session" />
+            <Stat
+              label="A* line"
+              value={`${Math.min(...sessions.map((s) => s.grades['a*'] ?? Infinity))}\u2013${Math.max(...sessions.map((s) => s.grades['a*'] ?? 0))}`}
+              sub="lowest to highest"
+            />
+            <Stat label="Your total" value={weightedTotal} sub={maxWeighted ? `out of ${maxWeighted}` : ''} />
+          </div>
+
+          <div className="table-wrap">
+            <table className="thresholds">
+              <thead>
+                <tr>
+                  <th scope="col">Session</th>
+                  {GRADE_ORDER.map((g) => (
+                    <th key={g} scope="col">{g}</th>
+                  ))}
+                  <th scope="col">You</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sessions.map((s, i) => (
+                  <tr key={s.id}>
+                    <th scope="row">{s.series} <span className="yr">{s.year}</span></th>
+                    {GRADE_ORDER.map((g) => {
+                      const v = s.grades[g]
+                      const cleared = v != null && weightedTotal >= v
+                      return (
+                        <td key={g} className={cleared ? 'is-cleared' : ''}>
+                          {v ?? '\u00b7'}
+                        </td>
+                      )
+                    })}
+                    <td className={earned[i] === 'a*' ? 'is-earned' : ''}>
+                      {earned[i].toUpperCase()}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="footnote">
+            This is what your current average would have earned in each
+            past session, not a prediction about the session you sit. The
+            A* line has moved by{' '}
+            {Math.max(...sessions.map((s) => s.grades['a*'] ?? 0)) -
+              Math.min(...sessions.map((s) => s.grades['a*'] ?? Infinity))}{' '}
+            marks across these sessions, so treat any single number as a
+            range.
+          </p>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Stat({ label, value, sub }) {
+  return (
+    <div className="stat">
+      <p className="stat__label">{label}</p>
+      <p className="stat__value">{value ?? '\u2014'}</p>
+      <p className="stat__sub">{sub}</p>
+    </div>
+  )
+}

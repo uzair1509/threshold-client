@@ -258,4 +258,57 @@ export async function gradeForMark(componentId, rawMark) {
   })
   if (error) throw error
   return data // [{ session_id, series, year, grade, margin }]
+}// ===============================================================
+// APPEND TO THE END OF src/lib/queries.js
+// A* lives on the weighted syllabus total, never on one paper.
+// ===============================================================
+
+/**
+ * Every past session's syllabus-level thresholds for one combination
+ * of papers, with the margin against a given weighted total.
+ *
+ * componentCodes: ['11','31','41','51'] â€” must be exactly the papers
+ * the student sits. Carry-forward rows are excluded server-side.
+ *
+ * -> [{ session_id, series, year, components, max_weighted_mark,
+ *       grade, threshold, margin }]
+ */
+export async function syllabusForecast(syllabusCode, componentCodes, weightedMark) {
+  const { data, error } = await sb.rpc('syllabus_forecast', {
+    p_syllabus_code: syllabusCode,
+    p_component_codes: componentCodes,
+    p_weighted_mark: weightedMark,
+  })
+  if (error) throw error
+  return data
+}
+
+/** Rolled-up summary for every component the user has attempts on. */
+export async function getAllMySummaries() {
+  const { data, error } = await sb.from('my_component_summary').select('*')
+  if (error) throw error
+  return data
+}
+
+/**
+ * Every A Level paper combination Cambridge has published thresholds
+ * for. Carry-forward rows (which contain a code that isn't a paper)
+ * are filtered out client-side by length.
+ */
+export async function getSyllabusCombinations(syllabusCode) {
+  const { data, error } = await sb
+    .from('syllabus_thresholds')
+    .select('components')
+    .eq('syllabus_code', syllabusCode)
+    .eq('level', 'A')
+  if (error) throw error
+
+  const seen = new Set()
+  for (const r of data) {
+    const codes = r.components.replace(/\s/g, '').split(',')
+    // Real combinations use one consistent variant digit throughout.
+    const variants = new Set(codes.map((c) => c.slice(-1)))
+    if (variants.size === 1) seen.add(r.components)
+  }
+  return [...seen].sort()
 }

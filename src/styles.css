@@ -341,3 +341,272 @@ h1,h2,h3,.wordmark{
 .picker__num::-webkit-outer-spin-button,
 .picker__num::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0 }
 .picker__num{ -moz-appearance:textfield; appearance:textfield }
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css  â€” onboarding
+   --------------------------------------------------------------- */
+
+.subject{ margin-bottom:14px }
+
+.subject__head{
+  display:flex;align-items:center;gap:14px;width:100%;
+  background:var(--pine-2);color:var(--chalk);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:6px 6px 0 var(--ink);
+  padding:16px 18px;cursor:pointer;text-align:left;
+  font-family:"Space Grotesk",sans-serif;font-size:16px;
+}
+.subject__head.is-open{ background:var(--sky);color:var(--ink);margin-bottom:0 }
+
+.subject__code{
+  font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;
+}
+.subject__name{ flex:1 }
+.subject__count{
+  font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.7;
+}
+.subject__chev{
+  font-family:Archivo,sans-serif;font-weight:800;font-size:20px;
+  width:20px;text-align:center;
+}
+
+.subject .picker{ margin-top:-3px;border-radius:0 0 6px 6px }
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css
+   --------------------------------------------------------------- */
+
+.warn{
+  background:var(--lemon);color:var(--ink);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:6px 6px 0 var(--ink);
+  padding:16px 18px;margin-bottom:24px;
+}
+.warn p{ margin:0 0 8px;font-size:15px;line-height:1.45 }
+.warn p:last-child{ margin-bottom:0 }
+
+.combos{
+  list-style:none;margin:0 0 8px;padding:0;
+  display:flex;flex-wrap:wrap;gap:10px;
+}
+.combos li{
+  font-family:"IBM Plex Mono",monospace;font-size:15px;
+  background:var(--pine-2);color:var(--chalk);
+  border:3px solid var(--ink);border-radius:4px;
+  padding:9px 14px;
+}
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css  â€” landing page
+   --------------------------------------------------------------- */
+
+.home{ }
+.hero{ padding:66px 22px 76px }
+.hero__in{ max-width:1080px;margin:0 auto }
+
+.hero h1{
+  font-size:clamp(42px,8.4vw,96px);
+  max-width:13ch;
+  font-variation-settings:"wdth" 112;
+}
+.hero h1 u{ text-decoration:none;color:var(--lemon) }
+
+.hero__lede{ max-width:44ch;margin:26px 0 0;font-size:19px;opacity:.85 }
+.hero__btns{ display:flex;flex-wrap:wrap;gap:14px;margin-top:32px }
+
+.cta{
+  display:inline-block;font-family:Archivo,sans-serif;font-weight:800;
+  font-size:15px;letter-spacing:-.01em;
+  background:var(--coral);color:var(--ink);
+  padding:13px 20px;border:3px solid var(--ink);border-radius:3px;
+  text-decoration:none;box-shadow:5px 5px 0 var(--ink);
+  transition:transform .12s,box-shadow .12s;
+}
+.cta:hover{ transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink) }
+.cta.lemon{ background:var(--lemon) }
+.cta.chalk{ background:var(--chalk) }
+
+/* ---- hero scale ---- */
+.scale-block{
+  margin-top:64px;background:var(--pine-2);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:9px 9px 0 var(--ink);
+  padding:30px 26px 26px;position:relative;
+}
+.sticker{
+  position:absolute;top:-18px;right:22px;
+  background:var(--lemon);color:var(--ink);
+  font-family:Archivo,sans-serif;font-weight:800;font-size:13px;
+  padding:8px 14px;border:3px solid var(--ink);border-radius:4px;
+  transform:rotate(3.5deg);
+}
+.scale-top{ display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px;margin-bottom:30px }
+.gap-num{
+  font-family:Archivo,sans-serif;font-variation-settings:"wdth" 120;
+  font-weight:900;font-size:clamp(56px,12vw,110px);line-height:.8;
+  color:var(--lemon);letter-spacing:-.05em;
+}
+.gap-txt{ font-size:17px;max-width:26ch;opacity:.85;padding-bottom:8px;margin:0 }
+.gap-txt b{ color:var(--chalk) }
+
+.bands{ display:flex;height:52px;border:3px solid var(--ink);border-radius:4px;overflow:hidden }
+.band{
+  flex:1;display:grid;place-items:center;
+  font-family:Archivo,sans-serif;font-weight:800;font-size:15px;
+  color:var(--ink);border-right:2px solid var(--ink);text-transform:uppercase;
+}
+.band:last-child{ border-right:0 }
+.b-u{ background:#33514A;color:var(--chalk) }
+.b-e{ background:#476458;color:var(--chalk) }
+.b-d{ background:#5E7F6F;color:var(--chalk) }
+.b-c{ background:#8FC4A9 }
+.b-b{ background:var(--sky) }
+.b-a{ background:var(--lemon) }
+
+.needle{ position:relative;height:0 }
+.needle-in{ position:absolute;left:78%;transform:translateX(-50%);text-align:center;top:-72px }
+.needle-pin{ width:5px;height:64px;background:var(--coral);margin:0 auto;border:2px solid var(--ink) }
+.needle-tag{
+  background:var(--chalk);color:var(--ink);
+  font-family:Archivo,sans-serif;font-weight:800;font-size:13px;
+  padding:5px 11px;border:3px solid var(--ink);border-radius:3px;white-space:nowrap;
+  margin-bottom:-2px;
+}
+.scale-marks{
+  display:flex;justify-content:space-between;margin-top:12px;
+  font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.55;
+}
+
+/* ---- sections ---- */
+.sec{ padding:80px 22px }
+.sec__in{ max-width:1080px;margin:0 auto }
+.sec h2{ font-size:clamp(32px,5.4vw,54px);max-width:17ch }
+.sec__lede{ max-width:52ch;margin:20px 0 44px;font-size:18px;opacity:.82 }
+
+.sec.pale{ background:var(--chalk);color:var(--ink) }
+.sec.pale .sec__lede{ opacity:.72 }
+.sec.sun{ background:var(--lemon);color:var(--ink) }
+.sec.sun .sec__lede{ opacity:.8 }
+
+.tiles{ display:grid;grid-template-columns:repeat(3,1fr);gap:20px }
+@media(max-width:900px){ .tiles{ grid-template-columns:1fr } }
+.tile{
+  background:var(--pine);color:var(--chalk);
+  border:3px solid var(--ink);border-radius:6px;
+  padding:24px;box-shadow:6px 6px 0 var(--ink);
+}
+.tile h3{ font-size:21px;margin-bottom:10px }
+.tile p{ margin:0;font-size:15px;opacity:.78 }
+
+.steps{ display:grid;gap:18px }
+.step{
+  display:flex;gap:18px;align-items:flex-start;
+  background:var(--pine-2);
+  border:3px solid var(--ink);border-radius:6px;
+  box-shadow:6px 6px 0 var(--ink);padding:22px;
+}
+.step__n{
+  font-family:Archivo,sans-serif;font-weight:900;font-size:34px;
+  color:var(--lemon);line-height:1;flex:none;width:40px;
+}
+.step h3{ font-size:20px;margin:0 0 8px }
+.step p{ margin:0;font-size:15px;opacity:.8;max-width:56ch }
+/* ---------------------------------------------------------------
+   APPEND TO THE END OF src/styles.css  â€” logo, outlined headings,
+   red sign-out
+   --------------------------------------------------------------- */
+
+/* ---- wordmark + logo ---- */
+.wordmark{
+  display:flex;align-items:center;gap:11px;
+}
+.wordmark__logo{
+  width:28px;height:28px;flex:none;
+  transform:rotate(-4deg);
+}
+.wordmark i{ font-style:normal;color:var(--coral) }
+
+/* ---- outlined headings ----
+   The mockup's whole language is 3px black outlines. Display type
+   gets the same treatment via paint-order stroke, so the letterforms
+   sit in the same world as the cards and buttons. */
+.masthead h1,
+.hero h1,
+.sec h2{
+  paint-order:stroke fill;
+  -webkit-text-stroke:3px var(--ink);
+  text-shadow:5px 5px 0 var(--ink);
+}
+
+/* On the pale and sun sections the ink outline still reads, but the
+   fill needs to be light or the letters go solid. */
+.sec.pale h2,
+.sec.sun h2{ color:var(--chalk) }
+
+.section-title{
+  paint-order:stroke fill;
+  -webkit-text-stroke:2px var(--ink);
+  text-shadow:3px 3px 0 var(--ink);
+}
+
+/* Smaller headings inside cards stay clean â€” outlining everything
+   turns into noise. */
+.tile h3, .step h3, .panel h3{
+  -webkit-text-stroke:0;
+  text-shadow:none;
+}
+
+/* ---- sign out ---- */
+.linkish--out{
+  color:var(--coral);
+  opacity:1;
+  font-weight:500;
+}
+.linkish--out:hover{
+  color:var(--ink);
+  background:var(--coral);
+  padding:4px 10px;
+  margin:-4px -10px;
+  border-radius:3px;
+}
+
+/* ---- nav links as outlined chips ---- */
+.nav__links{ gap:10px }
+
+.nav__links a,
+.nav__links .linkish{
+  font-family:Archivo,sans-serif;
+  font-weight:700;
+  font-size:14px;
+  letter-spacing:-.01em;
+  padding:8px 13px;
+  border:3px solid var(--ink);
+  border-radius:3px;
+  background:var(--pine-2);
+  color:var(--chalk);
+  opacity:1;
+  box-shadow:3px 3px 0 var(--ink);
+  transition:transform .12s, box-shadow .12s;
+}
+
+.nav__links a:hover,
+.nav__links .linkish:hover{
+  transform:translate(1px,1px);
+  box-shadow:2px 2px 0 var(--ink);
+  color:var(--ink);
+  background:var(--sky);
+}
+
+/* current page reads as filled, not just tinted */
+.nav__links a.active{
+  background:var(--lemon);
+  color:var(--ink);
+}
+
+.nav__links .linkish--out{
+  background:var(--coral);
+  color:var(--ink);
+}
+.nav__links .linkish--out:hover{
+  background:var(--coral);
+  color:var(--ink);
+  padding:8px 13px;
+  margin:0;
+}
