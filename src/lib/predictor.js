@@ -137,6 +137,7 @@ export function summarisePrediction(attempts, boundaries, opts = {}) {
   const base = {
     n,
     excludedUntimed,
+    stage: 'empty',
     mean: null,
     sd: null,
     trend: null,
@@ -164,10 +165,29 @@ export function summarisePrediction(attempts, boundaries, opts = {}) {
   const mean = weightedMean(values, weights)
 
   if (n < MIN_N) {
+    // Below 4 attempts we can't speak to spread or trend — but we can say
+    // what this mark earned in each past session. That's real and it's
+    // available now. Hold back only the distribution language.
+    const freq = gradeFrequency(rows)
+    const modalGrade =
+      Object.entries(freq).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
+    const markLabel = opts.maxRawMark
+      ? `${Math.round(mean)}/${opts.maxRawMark}`
+      : `${Math.round(mean)}`
+
     return {
       ...base,
+      stage: 'provisional',
       mean: Math.round(mean * 10) / 10,
-      note: `Only ${n} timed attempt${n === 1 ? '' : 's'} — not enough for a spread or a forecast. Aim for ${MIN_N}.`,
+      modalGrade,
+      gradeShareA:
+        rows.length > 0
+          ? rows.filter((r) => r.grade === 'a').length / rows.length
+          : null,
+      note:
+        n === 1
+          ? `One timed attempt so far (${markLabel}). Here's what that mark would have earned in each past session.`
+          : `${n} timed attempts so far, averaging ${markLabel}. Here's what that average would have earned in each past session.`,
     }
   }
 
@@ -206,6 +226,7 @@ export function summarisePrediction(attempts, boundaries, opts = {}) {
     gradeShareA,
     marksToNext: marginStats(rows),
     recent,
+    stage: 'full',
     confidence: confidenceFor(n, sd, opts.maxRawMark),
     note: null,
     weighting: `Timed attempts only; recent attempts weighted more (half-life ${HALF_LIFE}).`,

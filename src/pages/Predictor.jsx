@@ -184,7 +184,7 @@ export default function Predictor({ user }) {
           </span>
         </h2>
 
-        {forecast.note ? (
+        {forecast.stage !== 'full' ? (
           <div className="panel">
             <p className="panel__note">{forecast.note}</p>
           </div>
@@ -205,7 +205,38 @@ export default function Predictor({ user }) {
           </div>
         )}
 
-        {!forecast.note && boundaries.length > 0 && (
+        {forecast.stage === 'provisional' && boundaries.length > 0 && (
+          <>
+            <div className="table-wrap">
+              <table className="thresholds">
+                <thead>
+                  <tr>
+                    <th scope="col">Session</th>
+                    <th scope="col">That mark</th>
+                    <th scope="col">To next grade</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {boundaries.map((b) => (
+                    <tr key={b.session_id}>
+                      <th scope="row">{b.series} {b.year}</th>
+                      <td>{b.grade ? `Grade ${String(b.grade).toUpperCase()}` : 'Below E'}</td>
+                      <td>{b.margin > 0 ? `${b.margin}` : '0'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="footnote">
+              That mark reached grade A in{' '}
+              {boundaries.filter((b) => b.grade === 'a').length} of {boundaries.length}{' '}
+              past sessions. Log {Math.max(0, 4 - forecast.n)} more timed attempt
+              {4 - forecast.n === 1 ? '' : 's'} for an average, a spread and a trend.
+            </p>
+          </>
+        )}
+
+        {forecast.stage === 'full' && boundaries.length > 0 && (
           <p className="footnote">
             That average cleared grade a in{' '}
             {Math.round((forecast.gradeShareA ?? 0) * boundaries.length)} of{' '}
