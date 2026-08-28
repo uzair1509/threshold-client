@@ -39,6 +39,7 @@ function RequireAuth({ user, ready, children }) {
 export default function App() {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     // onAuthChange doesn't fire for an already-restored session on some
@@ -52,7 +53,7 @@ export default function App() {
     <BrowserRouter>
       <div className="shell">
         <nav className="nav">
-          <NavLink to="/" className="wordmark">
+          <NavLink to="/" className="wordmark" onClick={() => setMenuOpen(false)}>
             <svg className="wordmark__logo" viewBox="0 0 64 64" aria-hidden="true">
               <rect x="6" y="40" width="52" height="11" rx="2" fill="#F5D13F" stroke="#08201A" strokeWidth="3"/>
               <rect x="6" y="26" width="52" height="11" rx="2" fill="#A8D8EC" stroke="#08201A" strokeWidth="3"/>
@@ -60,13 +61,24 @@ export default function App() {
             </svg>
             <span>Thresh<i>old</i></span>
           </NavLink>
-          <div className="nav__links">
+          <button
+            className="nav__toggle"
+            aria-expanded={menuOpen}
+            aria-label="Menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? 'Close' : 'Menu'}
+          </button>
+          <div
+            className={`nav__links ${menuOpen ? 'is-open' : ''}`}
+            onClick={() => setMenuOpen(false)}
+          >
             <NavLink to="/boundaries">Boundaries</NavLink>
             <NavLink to="/papers">Papers</NavLink>
-            {user && <NavLink to="/subjects">My papers</NavLink>}
+            <NavLink to="/subjects" className={user ? undefined : 'locked'}>My papers</NavLink>
             <NavLink to="/predictor">Predictor</NavLink>
-            {user && <NavLink to="/timetable">Timetable</NavLink>}
-            {user && <NavLink to="/overall">A*</NavLink>}
+            <NavLink to="/timetable" className={user ? undefined : 'locked'}>Timetable</NavLink>
+            <NavLink to="/overall" className={user ? undefined : 'locked'}>A*</NavLink>
             {user ? (
               <button className="linkish linkish--out" onClick={() => signOut()}>Sign out</button>
             ) : (
