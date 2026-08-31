@@ -111,7 +111,8 @@ export default function Boundaries() {
 
       {!componentId && !error && (
         <p className="notice">
-          Pick a subject and a paper. You'll get every session on record.
+          Pick a subject and paper above. You'll get every grade boundary
+          Cambridge has published for it — every session, no account needed.
         </p>
       )}
 
@@ -119,8 +120,8 @@ export default function Boundaries() {
 
       {!loading && componentId && sessions.length === 0 && !error && (
         <p className="notice">
-          Cambridge hasn't published boundaries for this one. They don&rsquo;t
-          do it for every paper.
+          Cambridge doesn&rsquo;t release grade boundaries for every paper, and
+          this is one of the gaps. Try another paper.
         </p>
       )}
 

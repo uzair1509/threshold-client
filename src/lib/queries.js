@@ -334,53 +334,6 @@ export async function getTopicsForComponent(syllabusCode, paperNumber) {
     .sort((a, b) => a.syllabus_ref.localeCompare(b.syllabus_ref, undefined, { numeric: true }))
 }
 
-/**
- * Paper documents for one syllabus, grouped by session and component.
- *
- * Cambridge publishes only a subset openly Ã¢â‚¬â€ most sessions have no
- * documents at all. The UI shows every session regardless and marks the
- * gaps, because "nothing here" is more honest than hiding the row.
- */
-export async function getPaperLinksForSyllabus(syllabusCode) {
-  const { data, error } = await sb
-    .from('paper_links')
-    .select(`
-      kind,
-      url,
-      components!inner ( id, syllabus_code, component_code, name ),
-      exam_sessions!inner ( id, series, year )
-    `)
-    .eq('components.syllabus_code', syllabusCode)
-  if (error) throw error
-
-  return (data ?? []).map((r) => ({
-    kind: r.kind,
-    url: r.url,
-    componentId: r.components.id,
-    componentCode: r.components.component_code,
-    componentName: r.components.name,
-    sessionId: r.exam_sessions.id,
-    series: r.exam_sessions.series,
-    year: r.exam_sessions.year,
-  }))
-}
-
-/** Grade-a raw mark per (component, session) Ã¢â‚¬â€ shown beside each paper. */
-export async function getGradeAMarks(syllabusCode) {
-  const { data, error } = await sb
-    .from('component_thresholds')
-    .select('raw_mark, component_id, session_id, components!inner ( syllabus_code )')
-    .eq('grade', 'a')
-    .eq('components.syllabus_code', syllabusCode)
-  if (error) throw error
-
-  const map = {}
-  for (const r of data ?? []) {
-    map[`${r.component_id}:${r.session_id}`] = r.raw_mark
-  }
-  return map
-}
-
 // ===============================================================
 // TIMETABLE
 // One timetable per (session, zone) Ã¢â‚¬â€ Zone 4 sits a paper on a

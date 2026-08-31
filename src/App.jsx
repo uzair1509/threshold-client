@@ -5,6 +5,7 @@ import {
   Route,
   NavLink,
   Navigate,
+  useLocation,
 } from 'react-router-dom'
 import { onAuthChange, getUser, signOut } from './lib/supabase'
 import Boundaries from './pages/Boundaries'
@@ -14,7 +15,6 @@ import Predictor from './pages/Predictor'
 import Overall from './pages/Overall'
 import Welcome from './pages/Welcome'
 import Home from './pages/Home'
-import Papers from './pages/Papers'
 import Timetable from './pages/Timetable'
 import './styles.css'
 
@@ -31,8 +31,9 @@ function Placeholder({ title, body }) {
 
 /** Anything user-scoped needs a session; RLS would reject it anyway. */
 function RequireAuth({ user, ready, children }) {
+  const location = useLocation()
   if (!ready) return <div className="page"><p className="notice">&hellip;</p></div>
-  if (!user) return <Navigate to="/auth" replace />
+  if (!user) return <Navigate to="/auth" replace state={{ from: location }} />
   return children
 }
 
@@ -74,11 +75,10 @@ export default function App() {
             onClick={() => setMenuOpen(false)}
           >
             <NavLink to="/boundaries">Boundaries</NavLink>
-            <NavLink to="/papers">Papers</NavLink>
-            <NavLink to="/subjects" className={user ? undefined : 'locked'}>My papers</NavLink>
-            <NavLink to="/predictor">Predictor</NavLink>
-            <NavLink to="/timetable" className={user ? undefined : 'locked'}>Timetable</NavLink>
-            <NavLink to="/overall" className={user ? undefined : 'locked'}>A*</NavLink>
+            <NavLink to="/subjects" className={user ? undefined : 'locked'}>Subjects</NavLink>
+            <NavLink to="/predictor">My marks</NavLink>
+            <NavLink to="/timetable" className={user ? undefined : 'locked'}>Exam dates</NavLink>
+            <NavLink to="/overall" className={user ? undefined : 'locked'}>My grade</NavLink>
             {user ? (
               <button className="linkish linkish--out" onClick={() => signOut()}>Sign out</button>
             ) : (
@@ -91,7 +91,6 @@ export default function App() {
           <Routes>
             <Route path="/" element={<Home user={user} />} />
             <Route path="/boundaries" element={<Boundaries />} />
-            <Route path="/papers" element={<Papers />} />
             <Route path="/auth" element={<Auth />} />
             <Route
               path="/subjects"

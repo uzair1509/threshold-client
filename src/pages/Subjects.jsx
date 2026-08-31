@@ -85,7 +85,7 @@ export default function Subjects({ user }) {
   return (
     <div className="page">
       <header className="masthead">
-        <p className="eyebrow">Your papers</p>
+        <p className="eyebrow">My subjects</p>
         <h1>Pick what you sit</h1>
         <p className="lede">
           Choose a subject, then tick only the papers you actually take.
@@ -116,7 +116,10 @@ export default function Subjects({ user }) {
       )}
 
       {syllabus && components.length === 0 && (
-        <p className="notice">No papers on record for this subject yet.</p>
+        <p className="notice">
+          Threshold hasn't loaded this subject's papers yet — only a few
+          syllabuses are in so far. Pick another subject above for now.
+        </p>
       )}
 
       {components.length > 0 && (
@@ -150,7 +153,7 @@ export default function Subjects({ user }) {
             : `${picked.size} paper${picked.size === 1 ? '' : 's'} selected`}
         </p>
         <button className="btn btn--auto" onClick={save} disabled={saving}>
-          {saving ? 'Saving…' : 'Save my papers'}
+          {saving ? 'Saving…' : 'Save my subjects'}
         </button>
       </div>
 
@@ -158,7 +161,7 @@ export default function Subjects({ user }) {
         <p className="notice">
           Saved.{' '}
           <button className="linkish linkish--inline" onClick={() => navigate('/predictor')}>
-            Go to the predictor
+            Go to my marks
           </button>
         </p>
       )}
