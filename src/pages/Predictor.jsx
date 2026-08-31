@@ -134,14 +134,14 @@ export default function Predictor({ user }) {
     return (
       <div className="page">
         <header className="masthead">
-          <p className="eyebrow">Predictor</p>
-          <h1>Pick your papers first</h1>
+          <p className="eyebrow">My marks</p>
+          <h1>Pick your subjects first</h1>
           <p className="lede">
-            Threshold needs to know which papers you sit. Takes about ten
-            seconds and you never have to do it again.
+            Threshold forecasts one paper at a time, so it needs your list
+            before it can tell you anything. About ten seconds, and only once.
           </p>
         </header>
-        <Link className="btn btn--auto" to="/subjects">Pick my papers</Link>
+        <Link className="btn btn--auto" to="/subjects">Pick my subjects</Link>
       </div>
     )
   }
@@ -152,7 +152,7 @@ export default function Predictor({ user }) {
   return (
     <div className="page">
       <header className="masthead">
-        <p className="eyebrow">Predictor</p>
+        <p className="eyebrow">My marks</p>
         <h1>What your marks are actually worth</h1>
         <p className="lede">
           Log a paper. Threshold checks it against every session Cambridge

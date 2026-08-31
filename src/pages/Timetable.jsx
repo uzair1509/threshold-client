@@ -147,14 +147,14 @@ export default function Timetable({ user }) {
     return (
       <div className="page">
         <header className="masthead">
-          <p className="eyebrow">Timetable</p>
+          <p className="eyebrow">Exam dates</p>
           <h1>Tell us what you sit</h1>
           <p className="lede">
             Threshold pulls your exams out of Cambridge&rsquo;s 40-page
             timetable so you only see the four dates that matter.
           </p>
         </header>
-        <Link className="btn btn--auto" to="/subjects">Pick my papers</Link>
+        <Link className="btn btn--auto" to="/subjects">Pick my subjects</Link>
       </div>
     )
   }
@@ -162,7 +162,7 @@ export default function Timetable({ user }) {
   return (
     <div className="page">
       <header className="masthead">
-        <p className="eyebrow">Timetable</p>
+        <p className="eyebrow">Exam dates</p>
         <h1>{daysTo != null ? `${daysTo} days` : 'Your exams'}</h1>
         <p className="lede">
           {daysTo != null
@@ -174,9 +174,9 @@ export default function Timetable({ user }) {
       {!zone && (
         <div className="warn">
           <p>
-            Which administrative zone is your school in? Zone 4 covers
-            Pakistan and India. Get this wrong and every date below is
-            wrong too.
+            Choose your zone below first. Cambridge sits the same paper on
+            different days in different zones — Zone 4 is Pakistan and India
+            — so every date here depends on it.
           </p>
         </div>
       )}
@@ -219,7 +219,7 @@ export default function Timetable({ user }) {
             not in this series&rsquo; timetable for zone {zone}:{' '}
             <b>{missing.map((c) => `${c.syllabus_code}/${c.component_code}`).join(', ')}</b>.
             Usually that means the variant belongs to another zone. Check{' '}
-            <Link className="linkish linkish--inline" to="/subjects">your papers</Link>{' '}
+            <Link className="linkish linkish--inline" to="/subjects">your subjects</Link>{' '}
             against the variant your centre runs.
           </p>
         </div>

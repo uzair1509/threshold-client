@@ -67,6 +67,7 @@ export default function Overall() {
   }, [mine, summaries, syllabus])
 
   const complete = papers.length > 0 && papers.every((p) => p.attempts > 0)
+  const noMark = papers.filter((p) => !(p.attempts > 0))
   const weightedTotal = complete
     ? Math.round(papers.reduce((a, p) => a + p.weighted, 0))
     : null
@@ -120,14 +121,14 @@ export default function Overall() {
     return (
       <div className="page">
         <header className="masthead">
-          <p className="eyebrow">Overall grade</p>
-          <h1>Pick your papers first</h1>
+          <p className="eyebrow">My grade</p>
+          <h1>Pick your subjects first</h1>
           <p className="lede">
             Your A* depends on every paper together, so Threshold needs to
             know which ones you sit.
           </p>
         </header>
-        <Link className="btn btn--auto" to="/subjects">Pick my papers</Link>
+        <Link className="btn btn--auto" to="/subjects">Pick my subjects</Link>
       </div>
     )
   }
@@ -135,7 +136,7 @@ export default function Overall() {
   return (
     <div className="page">
       <header className="masthead">
-        <p className="eyebrow">Overall grade</p>
+        <p className="eyebrow">My grade</p>
         <h1>Where your A* actually sits</h1>
         <p className="lede">
           A* comes off your weighted total across the whole subject, never
@@ -206,13 +207,14 @@ export default function Overall() {
         </div>
       </section>
 
-      {!complete && (
+      {!complete && noMark.length > 0 && (
         <p className="notice">
-          One mark on every paper and Threshold can work out your total.
-          Missing one paper means there's no total to work out.{' '}
-          <Link className="linkish linkish--inline" to="/predictor">
-            Log an attempt
-          </Link>
+          Paper{noMark.length === 1 ? '' : 's'}{' '}
+          {noMark.map((p) => p.component_code).join(', ')}{' '}
+          {noMark.length === 1 ? 'needs' : 'need'} a mark. A* is your weighted
+          total across every paper, so there's nothing to check until they all
+          have one.{' '}
+          <Link className="linkish linkish--inline" to="/predictor">Log a mark</Link>
         </p>
       )}
 
@@ -239,7 +241,7 @@ export default function Overall() {
           </ul>
           <p className="footnote">
             Pick one of these in{' '}
-            <Link className="linkish linkish--inline" to="/subjects">My papers</Link>.
+            <Link className="linkish linkish--inline" to="/subjects">My subjects</Link>.
             The last digit is the variant, and your exam centre's region
             decides it &mdash; so every paper you sit shares the same one.
           </p>

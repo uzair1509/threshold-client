@@ -1,6 +1,14 @@
 ﻿import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { signIn, signUp } from '../lib/supabase'
+
+const SIGNIN_INTENT = {
+  '/predictor': 'log your marks',
+  '/timetable': 'see your exam dates',
+  '/subjects': 'choose your subjects',
+  '/overall': 'see your grade',
+  '/welcome': 'finish setting up',
+}
 
 export default function Auth() {
   const [mode, setMode] = useState('in')       // 'in' | 'up'
@@ -13,6 +21,9 @@ export default function Auth() {
   const [sent, setSent] = useState(false)
 
   const navigate = useNavigate()
+  const location = useLocation()
+  const from = location.state?.from
+  const intent = SIGNIN_INTENT[from?.pathname]
   const isUp = mode === 'up'
 
   async function submit() {
@@ -38,7 +49,7 @@ export default function Auth() {
         else setSent(true)
       } else {
         await signIn(email.trim(), password)
-        navigate('/predictor')
+        navigate(from ?? '/predictor', { replace: true })
       }
     } catch (e) {
       setError(readable(e.message))
@@ -73,6 +84,8 @@ export default function Auth() {
           Boundaries stay free for everyone either way.
         </p>
       </header>
+
+      {intent && <p className="notice">Sign in to {intent}.</p>}
 
       <div className="controls controls--stack">
         {isUp && (

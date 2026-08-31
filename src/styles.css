@@ -453,15 +453,15 @@ h1,h2,h3,.wordmark{
   color:var(--ink);border-right:2px solid var(--ink);text-transform:uppercase;
 }
 .band:last-child{ border-right:0 }
-.b-u{ background:#33514A;color:var(--chalk) }
-.b-e{ background:#476458;color:var(--chalk) }
-.b-d{ background:#5E7F6F;color:var(--chalk) }
-.b-c{ background:#8FC4A9 }
-.b-b{ background:var(--sky) }
-.b-a{ background:var(--lemon) }
+.b-u{ background:#33514A;color:var(--chalk);flex-grow:16 }
+.b-e{ background:#476458;color:var(--chalk);flex-grow:9 }
+.b-d{ background:#5E7F6F;color:var(--chalk);flex-grow:9 }
+.b-c{ background:#8FC4A9;flex-grow:10 }
+.b-b{ background:var(--sky);flex-grow:17 }
+.b-a{ background:var(--lemon);flex-grow:14 }
 
 .needle{ position:relative;height:0 }
-.needle-in{ position:absolute;left:78%;transform:translateX(-50%);text-align:center;top:-72px }
+.needle-in{ position:absolute;left:calc(100% * 58 / 75);transform:translateX(-50%);text-align:center;top:-72px }
 .needle-pin{ width:5px;height:64px;background:var(--coral);margin:0 auto;border:2px solid var(--ink) }
 .needle-tag{
   background:var(--chalk);color:var(--ink);
@@ -810,4 +810,25 @@ h1,h2,h3,.wordmark{
 @media(max-width:430px){
   .stats{ grid-template-columns:1fr }
   .stat__value{ font-size:36px }
+}
+
+/* ---------------------------------------------------------------
+   APPEND — threshold tables on phones
+   Pin the header's first cell too, give the frozen column a hard
+   right edge so the horizontal scroll reads cleanly, and tighten
+   the cells so fewer scrolls are needed.
+   --------------------------------------------------------------- */
+.thresholds tbody th[scope='row']{
+  border-right:3px solid var(--ink);
+  z-index:1;
+}
+.thresholds thead th:first-child{
+  position:sticky;left:0;z-index:2;
+  border-right:3px solid var(--ink);
+}
+
+@media(max-width:600px){
+  .thresholds{ font-size:13px }
+  .thresholds th,
+  .thresholds td{ padding:10px 11px }
 }
