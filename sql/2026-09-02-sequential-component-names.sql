@@ -37,10 +37,21 @@ order by syllabus_code, component_code;
 -- ---------------------------------------------------------------
 -- 2. The fix
 --
--- Sets name = null. The client reads it only through paperName(),
--- which returns '' for a sequential code before it looks at name,
--- so null is safe everywhere. (getPapers() in queries.js also
--- selects name but has no callers — the Papers page was removed.)
+-- Sets name = null. Every place the client reads a component's name
+-- was traced:
+--   - combinations.js paperName(code, name): `name ?? ''`, and for a
+--     0X code it returns '' WITHOUT reading name at all.
+--   - componentDescription() -> paperName().  Used by SubjectPicker,
+--     Boundaries and Predictor paper <select>s.
+--   - Timetable.jsx (slot name + double-exam line) -> paperName(),
+--     with a `|| code` fallback.
+--   - ics.js (VEVENT SUMMARY + DESCRIPTION) -> paperName().
+--   - getPapers() in queries.js selects name but has ZERO callers
+--     (the Papers page was removed in acf4a17).
+-- Every other `.name` in the client is a syllabus title or a topic
+-- name, not a component. Nothing calls a method on a component name,
+-- so there is no null-deref surface. React renders a null child as
+-- nothing, never the text "null"/"undefined".
 -- ---------------------------------------------------------------
 
 update components
@@ -66,13 +77,16 @@ where component_code ~ '^0[0-9]$'
 -- These same 78 rows have paper_number = 0, which is also wrong and
 -- has no correct value (a sequential component isn't "paper N").
 --
--- Where it currently bites: Predictor.jsx builds the "where your
--- marks went" topic breakdown with
---   getTopicsForComponent(syllabus_code, paper_number)
--- -> topic_components where paper_number = 0 -> always empty. It does
--- NOT crash: the effect guard `if (component?.paper_number)` treats 0
--- as falsy and sets topics = [] without querying. So for any 01-09
--- component the topic panel is silently, permanently empty.
+-- Blast radius (verified): NONE. getTopicsForComponent is called from
+-- exactly one spot, Predictor.jsx:59, inside
+--   if (component?.syllabus_code && component?.paper_number)
+-- paper_number 0 is falsy, so the branch is skipped and topics is set
+-- to [] with no query. Even if it did run, the live query
+--   topic_components where syllabus_code = '8281' and paper_number = 0
+-- returns [] / HTTP 200 — no throw. And topic_components has zero rows
+-- for ALL 33 of these syllabuses at any paper_number, so their topic
+-- panel is already empty for papers 1-6 too. paper_number = 0 changes
+-- nothing observable that isn't already the case.
 --
 -- A real fix needs topic_components rows keyed by component_code (not
 -- paper_number) for sequential components, or a nullable paper_number
