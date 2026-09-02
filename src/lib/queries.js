@@ -1,4 +1,5 @@
 ﻿import { sb } from './supabase'
+import { variantOf } from './combinations'
 
 // ===============================================================
 // REFERENCE DATA â€” readable without a session
@@ -306,9 +307,11 @@ export async function getSyllabusCombinations(syllabusCode) {
   const seen = new Set()
   for (const r of data) {
     const codes = r.components.replace(/\s/g, '').split(',')
-    // Real combinations use one consistent variant digit throughout.
-    const variants = new Set(codes.map((c) => c.slice(-1)))
-    if (variants.size === 1) seen.add(r.components)
+    // A real combination uses one zonal variant throughout. Sequential
+    // components (01-09) and no-variant papers (50, 60) carry no variant,
+    // so they don't constrain the check.
+    const variants = new Set(codes.map(variantOf).filter((v) => v != null))
+    if (variants.size <= 1) seen.add(r.components)
   }
   return [...seen].sort()
 }

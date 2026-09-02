@@ -2,7 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents, getSessions, logAttempt } from '../lib/queries'
-import { checkSelection } from '../lib/combinations'
+import { checkSelection, componentDescription } from '../lib/combinations'
 
 /**
  * Two-step onboarding.
@@ -152,7 +152,7 @@ export default function Welcome({ user }) {
                           <label className={`picker__row ${on ? 'is-on' : ''}`}>
                             <input type="checkbox" checked={on} onChange={() => toggle(c.id)} />
                             <span className="picker__code">Paper {c.component_code}</span>
-                            <span className="picker__name">{c.name ?? ''}</span>
+                            <span className="picker__name">{componentDescription(c)}</span>
                             <span className="picker__max">
                               {c.max_raw_mark ? `/${c.max_raw_mark}` : ''}
                             </span>
