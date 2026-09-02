@@ -5,13 +5,12 @@ import {
   getSessions,
   getTopicsForComponent,
   getMyAttempts,
-  getMySummary,
   logAttempt,
   deleteAttempt,
   gradeForMark,
 } from '../lib/queries'
 import { componentDescription } from '../lib/combinations'
-import { marginStats, gradeFrequency, summarisePrediction } from '../lib/predictor'
+import { summarisePrediction, timedMean } from '../lib/predictor'
 
 export default function Predictor({ user }) {
   const [mine, setMine] = useState([])
@@ -66,13 +65,13 @@ export default function Predictor({ user }) {
 
   async function refresh(id) {
     try {
-      const [att, sum] = await Promise.all([getMyAttempts(Number(id)), getMySummary(Number(id))])
+      const att = await getMyAttempts(Number(id))
       setAttempts(att ?? [])
-      if (sum && sum.attempts > 0) {
-        setBoundaries(await gradeForMark(Number(id), Math.round(sum.mean_mark)))
-      } else {
-        setBoundaries([])
-      }
+      // Look the per-session boundary table up at the same timed mean
+      // the forecast reports as "Average" — not my_component_summary.
+      // mean_mark, which blends untimed practice into the average (C6).
+      const mean = timedMean(att)
+      setBoundaries(mean == null ? [] : await gradeForMark(Number(id), Math.round(mean)))
     } catch (e) {
       setError(e.message)
     }

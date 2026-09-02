@@ -41,6 +41,23 @@ export function gradeFrequency(rows) {
   return counts
 }
 
+/**
+ * The number to treat as "your mark" for a component: the recency-
+ * weighted mean of your TIMED attempts. Untimed attempts are excluded
+ * entirely, matching summarisePrediction — never average them in the
+ * way my_component_summary.mean_mark does. null when nothing is timed.
+ *
+ * This is the same value summarisePrediction() reports as `mean`, so a
+ * grade looked up from it lines up with the average shown to the user.
+ */
+export function timedMean(attempts) {
+  const timed = [...(attempts ?? [])]
+    .filter((a) => a.timed && Number.isFinite(a.raw_mark))
+    .sort((a, b) => new Date(a.taken_at) - new Date(b.taken_at))
+  if (timed.length === 0) return null
+  return weightedMean(timed.map((a) => a.raw_mark), recencyWeights(timed.length))
+}
+
 // ---------------------------------------------------------------
 // Internals
 // ---------------------------------------------------------------

@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom'
 import {
   getMyComponents,
-  getAllMySummaries,
+  getMyAttempts,
   syllabusForecast,
   getSyllabusCombinations,
 } from '../lib/queries'
@@ -20,7 +20,7 @@ const GRADE_ORDER = ['a*', 'a', 'b', 'c', 'd', 'e']
  */
 export default function Overall() {
   const [mine, setMine] = useState([])
-  const [summaries, setSummaries] = useState([])
+  const [attempts, setAttempts] = useState([])
   const [syllabus, setSyllabus] = useState('')
   const [rows, setRows] = useState([])
   const [available, setAvailable] = useState([])
@@ -28,10 +28,13 @@ export default function Overall() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    Promise.all([getMyComponents(), getAllMySummaries()])
-      .then(([cs, ss]) => {
+    // A* has to reflect exam-condition marks only, so this page averages
+    // the raw `attempts` itself (timed rows) rather than reading
+    // my_component_summary.mean_mark, which blends untimed practice in (C6).
+    Promise.all([getMyComponents(), getMyAttempts()])
+      .then(([cs, att]) => {
         setMine(cs ?? [])
-        setSummaries(ss ?? [])
+        setAttempts(att ?? [])
         const codes = [...new Set((cs ?? []).map((c) => c.syllabus_code))]
         if (codes.length > 0) setSyllabus(codes[0])
       })
@@ -45,26 +48,38 @@ export default function Overall() {
   )
 
   // Papers the student sits for the chosen syllabus, with their means.
+  // `mean` here is the average of TIMED attempts only — an untimed
+  // practice run is not an exam-condition mark and can't feed the A*
+  // total (C6).
   const papers = useMemo(() => {
     return mine
       .filter((c) => c.syllabus_code === syllabus)
       .map((c) => {
-        const s = summaries.find((x) => String(x.component_id) === String(c.id))
+        const marks = attempts
+          .filter(
+            (a) =>
+              String(a.component_id) === String(c.id) &&
+              a.timed &&
+              Number.isFinite(a.raw_mark),
+          )
+          .map((a) => a.raw_mark)
+        const mean = marks.length
+          ? marks.reduce((sum, m) => sum + m, 0) / marks.length
+          : null
         const weighting =
           c.max_raw_mark && c.max_weighted_mark
             ? c.max_weighted_mark / c.max_raw_mark
             : 1
         return {
           ...c,
-          attempts: s?.attempts ?? 0,
-          mean: s?.mean_mark == null ? null : Number(s.mean_mark),
+          attempts: marks.length,
+          mean,
           weighting,
-          weighted:
-            s?.mean_mark == null ? null : Number(s.mean_mark) * weighting,
+          weighted: mean == null ? null : mean * weighting,
         }
       })
       .sort((a, b) => a.component_code.localeCompare(b.component_code))
-  }, [mine, summaries, syllabus])
+  }, [mine, attempts, syllabus])
 
   const complete = papers.length > 0 && papers.every((p) => p.attempts > 0)
   const noMark = papers.filter((p) => !(p.attempts > 0))
@@ -170,7 +185,7 @@ export default function Overall() {
             <thead>
               <tr>
                 <th scope="col">Paper</th>
-                <th scope="col">Average</th>
+                <th scope="col">Timed avg</th>
                 <th scope="col">Weighting</th>
                 <th scope="col">Weighted</th>
               </tr>
@@ -181,7 +196,7 @@ export default function Overall() {
                   <th scope="row">{p.component_code}</th>
                   <td>
                     {p.mean == null
-                      ? 'not logged'
+                      ? 'no timed run'
                       : `${Math.round(p.mean * 10) / 10}/${p.max_raw_mark}`}
                   </td>
                   <td>
@@ -211,9 +226,10 @@ export default function Overall() {
         <p className="notice">
           Paper{noMark.length === 1 ? '' : 's'}{' '}
           {noMark.map((p) => p.component_code).join(', ')}{' '}
-          {noMark.length === 1 ? 'needs' : 'need'} a mark. A* is your weighted
-          total across every paper, so there's nothing to check until they all
-          have one.{' '}
+          {noMark.length === 1 ? 'needs' : 'need'} a timed mark. A* is your
+          weighted total across every paper, and only exam-condition marks
+          count towards it, so there's nothing to check until they all have
+          one.{' '}
           <Link className="linkish linkish--inline" to="/predictor">Log a mark</Link>
         </p>
       )}
@@ -300,8 +316,8 @@ export default function Overall() {
           </div>
 
           <p className="footnote">
-            This is what your current average would have earned in each past
-            session. It isn't a prediction about the one you sit. The
+            This is what your current timed average would have earned in each
+            past session. It isn't a prediction about the one you sit. The
             A* line has moved by{' '}
             {Math.max(...sessions.map((s) => s.grades['a*'] ?? 0)) -
               Math.min(...sessions.map((s) => s.grades['a*'] ?? Infinity))}{' '}
