@@ -1,5 +1,3 @@
-import { gradeForMark, getMySummary, getMyTopicLosses, getMyAttempts } from './queries'
-
 // ===============================================================
 // PREDICTOR
 //
@@ -247,32 +245,5 @@ export function summarisePrediction(attempts, boundaries, opts = {}) {
     confidence: confidenceFor(n, sd, opts.maxRawMark),
     note: null,
     weighting: `Timed attempts only; recent attempts weighted more (half-life ${HALF_LIFE}).`,
-  }
-}
-
-// ---------------------------------------------------------------
-// Convenience wrapper
-// ---------------------------------------------------------------
-
-export async function buildPredictorCard(componentId) {
-  const summary = await getMySummary(componentId)
-  if (!summary || summary.attempts === 0) {
-    return { state: 'empty' }
-  }
-
-  const rows = await gradeForMark(componentId, Math.round(summary.mean_mark))
-  const losses = await getMyTopicLosses(componentId)
-  const attempts = await getMyAttempts(componentId)
-
-  return {
-    state: 'ready',
-    summary,
-    boundaries: rows,
-    margins: marginStats(rows),
-    frequency: gradeFrequency(rows),
-    topicLosses: losses,
-    forecast: summarisePrediction(attempts, rows, {
-      maxRawMark: summary.max_raw_mark,
-    }),
   }
 }
