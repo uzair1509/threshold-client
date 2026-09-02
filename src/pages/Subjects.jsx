@@ -2,20 +2,16 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents } from '../lib/queries'
-import { componentDescription } from '../lib/combinations'
+import SubjectPicker from '../components/SubjectPicker'
 
 /**
- * Subject picker.
- *
- * A student sits specific papers, not whole syllabuses — someone doing
- * 9709 takes P1, P3 and one of P4/P5, never all of them. Auto-including
- * every component would fill their predictor with papers they'll never
- * sit, which is exactly the kind of noise Threshold exists to remove.
+ * The standalone My-subjects page. Same picker as onboarding step 1
+ * (see SubjectPicker) — a student sits specific papers, not whole
+ * syllabuses, so this only ever stores the components they tick.
  */
 export default function Subjects({ user }) {
   const [syllabuses, setSyllabuses] = useState([])
-  const [syllabus, setSyllabus] = useState('')
-  const [components, setComponents] = useState([])
+  const [byCode, setByCode] = useState({})     // syllabusCode -> components[]
 
   // Selected component ids, as strings, across every subject.
   const [picked, setPicked] = useState(() => new Set())
@@ -31,22 +27,19 @@ export default function Subjects({ user }) {
   useEffect(() => {
     let live = true
     Promise.all([fetchSyllabuses(), getMyComponents()])
-      .then(([syl, mine]) => {
+      .then(async ([syl, mine]) => {
         if (!live) return
         setSyllabuses(syl)
         setPicked(new Set((mine ?? []).map((c) => String(c.id))))
+        const entries = await Promise.all(
+          syl.map(async (s) => [s.code, await fetchComponents(s.code)]),
+        )
+        if (live) setByCode(Object.fromEntries(entries))
       })
       .catch((e) => live && setError(e.message))
       .finally(() => live && setLoading(false))
     return () => { live = false }
   }, [])
-
-  useEffect(() => {
-    if (!syllabus) return setComponents([])
-    fetchComponents(syllabus)
-      .then(setComponents)
-      .catch((e) => setError(e.message))
-  }, [syllabus])
 
   function toggle(id) {
     setSaved(false)
@@ -89,63 +82,19 @@ export default function Subjects({ user }) {
         <p className="eyebrow">My subjects</p>
         <h1>Pick what you sit</h1>
         <p className="lede">
-          Choose a subject, then tick only the papers you actually take.
-          You can come back and change these any time.
+          Search or open a group, then tick only the papers you actually
+          take. You can come back and change these any time.
         </p>
       </header>
 
-      <div className="controls">
-        <label className="field">
-          <span>Subject</span>
-          <select value={syllabus} onChange={(e) => setSyllabus(e.target.value)}>
-            <option value="">Choose a subject</option>
-            {syllabuses.map((s) => (
-              <option key={s.code} value={s.code}>
-                {s.code} {s.name}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-
       {error && <p className="notice notice--error">{error}</p>}
 
-      {!syllabus && (
-        <p className="notice">
-          Pick a subject above to see its papers.
-        </p>
-      )}
-
-      {syllabus && components.length === 0 && (
-        <p className="notice">
-          Threshold hasn't loaded this subject's papers yet — only a few
-          syllabuses are in so far. Pick another subject above for now.
-        </p>
-      )}
-
-      {components.length > 0 && (
-        <ul className="picker">
-          {components.map((c) => {
-            const on = picked.has(String(c.id))
-            return (
-              <li key={c.id}>
-                <label className={`picker__row ${on ? 'is-on' : ''}`}>
-                  <input
-                    type="checkbox"
-                    checked={on}
-                    onChange={() => toggle(c.id)}
-                  />
-                  <span className="picker__code">Paper {c.component_code}</span>
-                  <span className="picker__name">{componentDescription(c)}</span>
-                  <span className="picker__max">
-                    {c.max_raw_mark ? `/${c.max_raw_mark}` : ''}
-                  </span>
-                </label>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+      <SubjectPicker
+        syllabuses={syllabuses}
+        componentsByCode={byCode}
+        picked={picked}
+        onToggle={toggle}
+      />
 
       <div className="picker__actions">
         <p className="picker__count">

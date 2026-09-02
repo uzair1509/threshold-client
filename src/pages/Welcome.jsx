@@ -2,7 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents, getSessions, logAttempt } from '../lib/queries'
-import { checkSelection, componentDescription } from '../lib/combinations'
+import SubjectPicker from '../components/SubjectPicker'
 
 /**
  * Two-step onboarding.
@@ -18,7 +18,6 @@ export default function Welcome({ user }) {
   const [step, setStep] = useState(1)
   const [syllabuses, setSyllabuses] = useState([])
   const [byCode, setByCode] = useState({})     // syllabusCode -> components[]
-  const [open, setOpen] = useState(null)
   const [picked, setPicked] = useState(() => new Set())
 
   const [sessions, setSessions] = useState([])
@@ -38,12 +37,12 @@ export default function Welcome({ user }) {
         setSyllabuses(syl)
         setSessions(ss ?? [])
         setPicked(new Set((mine ?? []).map((c) => String(c.id))))
-        // Load every subject's papers up front — five small queries.
+        // Load every subject's papers up front so search and the group
+        // counts work without a round-trip per expand.
         const entries = await Promise.all(
           syl.map(async (s) => [s.code, await fetchComponents(s.code)]),
         )
         setByCode(Object.fromEntries(entries))
-        if (syl.length > 0) setOpen(syl[0].code)
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
@@ -53,19 +52,6 @@ export default function Welcome({ user }) {
     const all = Object.values(byCode).flat()
     return all.filter((c) => picked.has(String(c.id)))
   }, [byCode, picked])
-
-  // Variant clashes are per subject: 9709/11 with 9702/32 is fine,
-  // 9709/11 with 9709/32 is not.
-  const warnings = useMemo(() => {
-    const out = []
-    for (const s of syllabuses) {
-      const codes = (byCode[s.code] ?? [])
-        .filter((c) => picked.has(String(c.id)))
-        .map((c) => String(c.component_code))
-      for (const msg of checkSelection(codes)) out.push(`${s.code}: ${msg}`)
-    }
-    return out
-  }, [syllabuses, byCode, picked])
 
   function toggle(id) {
     setPicked((prev) => {
@@ -125,52 +111,12 @@ export default function Welcome({ user }) {
 
       {step === 1 && (
         <>
-          {syllabuses.map((s) => {
-            const comps = byCode[s.code] ?? []
-            const n = comps.filter((c) => picked.has(String(c.id))).length
-            const isOpen = open === s.code
-            return (
-              <section key={s.code} className="subject">
-                <button
-                  className={`subject__head ${isOpen ? 'is-open' : ''}`}
-                  onClick={() => setOpen(isOpen ? null : s.code)}
-                >
-                  <span className="subject__code">{s.code}</span>
-                  <span className="subject__name">{s.name}</span>
-                  <span className="subject__count">
-                    {n > 0 ? `${n} picked` : ''}
-                  </span>
-                  <span className="subject__chev">{isOpen ? '\u2212' : '+'}</span>
-                </button>
-
-                {isOpen && (
-                  <ul className="picker">
-                    {comps.map((c) => {
-                      const on = picked.has(String(c.id))
-                      return (
-                        <li key={c.id}>
-                          <label className={`picker__row ${on ? 'is-on' : ''}`}>
-                            <input type="checkbox" checked={on} onChange={() => toggle(c.id)} />
-                            <span className="picker__code">Paper {c.component_code}</span>
-                            <span className="picker__name">{componentDescription(c)}</span>
-                            <span className="picker__max">
-                              {c.max_raw_mark ? `/${c.max_raw_mark}` : ''}
-                            </span>
-                          </label>
-                        </li>
-                      )
-                    })}
-                  </ul>
-                )}
-              </section>
-            )
-          })}
-
-          {warnings.length > 0 && (
-            <div className="warn">
-              {warnings.map((w, i) => <p key={i}>{w}</p>)}
-            </div>
-          )}
+          <SubjectPicker
+            syllabuses={syllabuses}
+            componentsByCode={byCode}
+            picked={picked}
+            onToggle={toggle}
+          />
 
           <div className="picker__actions">
             <p className="picker__count">
