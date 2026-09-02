@@ -47,9 +47,9 @@ async function withAuthRetry(build) {
  * list on their first click.
  */
 export async function getSyllabuses() {
-  const { data, error } = await sb
-    .from('components')
-    .select('syllabuses!inner ( code, title, level )')
+  const { data, error } = await withAuthRetry(() =>
+    sb.from('components').select('syllabuses!inner ( code, title, level )'),
+  )
   if (error) throw error
 
   const seen = new Map()
@@ -61,83 +61,26 @@ export async function getSyllabuses() {
 }
 
 export async function getComponents(syllabusCode) {
-  const { data, error } = await sb
-    .from('components')
-    .select('id, component_code, paper_number, variant, name, max_raw_mark, max_weighted_mark')
-    .eq('syllabus_code', syllabusCode)
-    .order('paper_number')
-    .order('variant')
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('components')
+      .select('id, component_code, paper_number, variant, name, max_raw_mark, max_weighted_mark')
+      .eq('syllabus_code', syllabusCode)
+      .order('paper_number')
+      .order('variant'),
+  )
   if (error) throw error
   return data
 }
 
 export async function getSessions() {
-  const { data, error } = await sb
-    .from('exam_sessions')
-    .select('id, series, year')
-    .order('year', { ascending: false })
-    .order('series')
-  if (error) throw error
-  return data
-}
-
-/**
- * Papers list for the browse page.
- * Returns one row per (component, session) that has published
- * thresholds, with the grade-a raw mark folded in.
- *
- * filters: { syllabusCode, paperNumber, series, sinceYear }
- */
-export async function getPapers(filters = {}) {
-  const { syllabusCode, paperNumber, series, sinceYear } = filters
-
-  let q = sb
-    .from('component_thresholds')
-    .select(`
-      raw_mark,
-      grade,
-      components!inner ( id, syllabus_code, component_code, paper_number, variant, name, max_raw_mark ),
-      exam_sessions!inner ( id, series, year )
-    `)
-    .eq('grade', 'a')
-
-  if (syllabusCode) q = q.eq('components.syllabus_code', syllabusCode)
-  if (paperNumber) q = q.eq('components.paper_number', paperNumber)
-  if (series) q = q.eq('exam_sessions.series', series)
-  if (sinceYear) q = q.gte('exam_sessions.year', sinceYear)
-
-  const { data, error } = await q
-    .order('year', { foreignTable: 'exam_sessions', ascending: false })
-    .limit(200)
-  if (error) throw error
-
-  return data.map((r) => ({
-    componentId: r.components.id,
-    sessionId: r.exam_sessions.id,
-    code: `${r.components.syllabus_code}/${r.components.component_code}/${r.exam_sessions.series}/${String(r.exam_sessions.year).slice(-2)}`,
-    name: r.components.name,
-    variant: r.components.variant,
-    maxMark: r.components.max_raw_mark,
-    gradeAMark: r.raw_mark,
-  }))
-}
-
-export async function getPaperLinks(componentId, sessionId) {
-  const { data, error } = await sb
-    .from('paper_links')
-    .select('kind, url')
-    .eq('component_id', componentId)
-    .eq('session_id', sessionId)
-  if (error) throw error
-  return Object.fromEntries(data.map((r) => [r.kind, r.url]))
-}
-
-export async function getTopics(syllabusCode) {
-  const { data, error } = await sb
-    .from('topics')
-    .select('id, name, syllabus_ref')
-    .eq('syllabus_code', syllabusCode)
-    .order('syllabus_ref')
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('exam_sessions')
+      .select('id, series, year')
+      .order('year', { ascending: false })
+      .order('series'),
+  )
   if (error) throw error
   return data
 }
@@ -165,27 +108,6 @@ export async function getBoundaryHistory(componentId) {
 // ===============================================================
 // USER DATA — requires a session; RLS scopes every row to auth.uid()
 // ===============================================================
-
-export async function getProfile() {
-  const { data, error } = await withAuthRetry(() =>
-    sb
-      .from('profiles')
-      .select('id, display_name, city, target_session_id')
-      .single(),
-  )
-  if (error) throw error
-  return data
-}
-
-export async function updateProfile(patch) {
-  const { data, error } = await sb
-    .from('profiles')
-    .update(patch)
-    .select()
-    .single()
-  if (error) throw error
-  return data
-}
 
 /** Replace the user's whole subject selection in one go. */
 export async function setMyComponents(userId, componentIds) {
@@ -301,30 +223,6 @@ export async function deleteAttempt(attemptId) {
   if (error) throw error
 }
 
-/** Rolled-up mean / sd / best, straight from the view. */
-export async function getMySummary(componentId) {
-  const { data, error } = await withAuthRetry(() => {
-    let q = sb.from('my_component_summary').select('*')
-    if (componentId) q = q.eq('component_id', componentId)
-    return q
-  })
-  if (error) throw error
-  return componentId ? data[0] ?? null : data
-}
-
-/** Marks lost per topic — the "where the marks are going" panel. */
-export async function getMyTopicLosses(componentId) {
-  const { data, error } = await withAuthRetry(() =>
-    sb
-      .from('my_topic_losses')
-      .select('topic_id, topic, marks_lost')
-      .eq('component_id', componentId)
-      .order('marks_lost', { ascending: false }),
-  )
-  if (error) throw error
-  return data
-}
-
 // ===============================================================
 // THE PREDICTOR RPC
 // Calls grade_for_mark(p_component_id, p_raw_mark) in Postgres.
@@ -364,15 +262,6 @@ export async function syllabusForecast(syllabusCode, componentCodes, weightedMar
   return data
 }
 
-/** Rolled-up summary for every component the user has attempts on. */
-export async function getAllMySummaries() {
-  const { data, error } = await withAuthRetry(() =>
-    sb.from('my_component_summary').select('*'),
-  )
-  if (error) throw error
-  return data
-}
-
 /**
  * Every A Level paper combination Cambridge has published thresholds
  * for. Carry-forward rows (which contain a code that isn't a paper)
@@ -387,8 +276,9 @@ export async function getSyllabusCombinations(syllabusCode) {
   if (error) throw error
 
   const seen = new Set()
-  for (const r of data) {
-    const codes = r.components.replace(/\s/g, '').split(',')
+  for (const r of data ?? []) {
+    const codes = (r.components ?? '').replace(/\s/g, '').split(',').filter(Boolean)
+    if (codes.length === 0) continue
     // A real combination uses one zonal variant throughout. Sequential
     // components (01-09) and no-variant papers (50, 60) carry no variant,
     // so they don't constrain the check.
@@ -427,9 +317,9 @@ export async function getTopicsForComponent(syllabusCode, paperNumber) {
 
 /** Every (series, year, zone) Threshold has dates for. */
 export async function getTimetables() {
-  const { data, error } = await sb
-    .from('timetables')
-    .select('id, zone, exam_sessions!inner ( id, series, year )')
+  const { data, error } = await withAuthRetry(() =>
+    sb.from('timetables').select('id, zone, exam_sessions!inner ( id, series, year )'),
+  )
   if (error) throw error
 
   return (data ?? []).map((r) => ({
@@ -443,14 +333,16 @@ export async function getTimetables() {
 
 /** Dated exams for one timetable, oldest first. */
 export async function getExamDates(timetableId) {
-  const { data, error } = await sb
-    .from('exam_dates')
-    .select(`
-      exam_date, sitting, duration_min,
-      components!inner ( id, syllabus_code, component_code, name, paper_number )
-    `)
-    .eq('timetable_id', timetableId)
-    .order('exam_date')
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('exam_dates')
+      .select(`
+        exam_date, sitting, duration_min,
+        components!inner ( id, syllabus_code, component_code, name, paper_number )
+      `)
+      .eq('timetable_id', timetableId)
+      .order('exam_date'),
+  )
   if (error) throw error
 
   return (data ?? []).map((r) => ({
@@ -465,15 +357,23 @@ export async function getExamDates(timetableId) {
   }))
 }
 
-/** The student's zone, if they've told us. */
+/**
+ * The student's zone, if they've told us. maybeSingle(), not single():
+ * a student who hasn't set a zone yet may have no profiles row, and
+ * that's "no zone", not an error that should dead-end the Timetable.
+ */
 export async function getMyZone() {
-  const { data, error } = await sb.from('profiles').select('zone').single()
+  const { data, error } = await withAuthRetry(() =>
+    sb.from('profiles').select('zone').maybeSingle(),
+  )
   if (error) throw error
   return data?.zone ?? null
 }
 
 export async function setMyZone(zone) {
-  const { error } = await sb.from('profiles').update({ zone }).eq('id', (await sb.auth.getUser()).data.user.id)
+  const { data: u } = await sb.auth.getUser()
+  if (!u?.user?.id) throw new Error('You need to be signed in to set a zone.')
+  const { error } = await sb.from('profiles').update({ zone }).eq('id', u.user.id)
   if (error) throw error
 }
 
