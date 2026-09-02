@@ -241,7 +241,11 @@ export async function getMyComponents() {
       .select('components ( id, syllabus_code, component_code, name, max_raw_mark, max_weighted_mark, paper_number, variant )'),
   )
   if (error) throw error
-  return data.map((r) => r.components)
+  // The component_id FK is ON DELETE CASCADE, so a row should never
+  // outlive its component — but a null embed here would crash every
+  // consumer that maps over the result, so drop them defensively.
+  // (Same guard as getTopicsForComponent.)
+  return (data ?? []).map((r) => r.components).filter(Boolean)
 }
 
 /**
