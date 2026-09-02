@@ -97,6 +97,7 @@ export default function Welcome({ user }) {
   }
 
   async function saveFirstMark() {
+    if (!user?.id) { setError('Your session expired — sign in again to save this.'); return }
     const mark = Number(rawMark)
     const comp = pickedList.find((c) => String(c.id) === String(firstId))
     if (!firstId || !sessionId) { setError('Pick a paper and a session.'); return }

@@ -121,9 +121,9 @@ export default function Timetable({ user }) {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
-  const upcoming = days.filter((d) => new Date(d.date) >= today)
+  const upcoming = days.filter((d) => parseDate(d.date) >= today)
   const first = upcoming[0]
-  const daysTo = first ? Math.ceil((new Date(first.date) - today) / 86400000) : null
+  const daysTo = first ? Math.ceil((parseDate(first.date) - today) / 86400000) : null
 
   const doubles = days.filter((d) => d.exams.length > 1 && !d.sameSlot)
   const conflicts = days.filter((d) => d.sameSlot)
@@ -134,7 +134,7 @@ export default function Timetable({ user }) {
     let min = Infinity
     for (let i = 1; i < days.length; i++) {
       const gap = Math.round(
-        (new Date(days[i].date) - new Date(days[i - 1].date)) / 86400000,
+        (parseDate(days[i].date) - parseDate(days[i - 1].date)) / 86400000,
       )
       if (gap > 0 && gap < min) min = gap
     }
@@ -142,7 +142,9 @@ export default function Timetable({ user }) {
   }, [days])
 
   const span = days.length > 1
-    ? Math.round((new Date(days.at(-1).date) - new Date(days[0].date)) / 86400000) + 1
+    ? Math.round(
+        (parseDate(days[days.length - 1].date) - parseDate(days[0].date)) / 86400000,
+      ) + 1
     : days.length
 
   if (loading) return <div className="page"><p className="notice">Loading&hellip;</p></div>
@@ -293,7 +295,7 @@ export default function Timetable({ user }) {
 
           <ul className="exams">
             {days.map((d) => {
-              const away = Math.ceil((new Date(d.date) - today) / 86400000)
+              const away = Math.ceil((parseDate(d.date) - today) / 86400000)
               const past = away < 0
               return (
                 <li key={d.date} className={`day ${past ? 'is-past' : ''}`}>
@@ -344,14 +346,22 @@ function Stat({ label, value, sub }) {
   )
 }
 
+/**
+ * Parse a "YYYY-MM-DD" exam date as LOCAL midnight. `new Date("2026-06-04")`
+ * parses as UTC, which lands on the previous day for anyone west of UTC and
+ * throws the "N days to go" countdown and the done/upcoming split off by one.
+ */
+function parseDate(iso) {
+  const [y, m, d] = String(iso).split('-').map(Number)
+  return new Date(y, (m || 1) - 1, d || 1)
+}
+
 function shortDate(iso) {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+  return parseDate(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
 }
 
 function longDate(iso) {
-  const d = new Date(iso)
-  return d.toLocaleDateString('en-GB', {
+  return parseDate(iso).toLocaleDateString('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long',
   })
 }

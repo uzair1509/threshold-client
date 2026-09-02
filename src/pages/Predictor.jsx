@@ -30,6 +30,7 @@ export default function Predictor({ user }) {
   const [timed, setTimed] = useState(true)
   const [losses, setLosses] = useState({})     // topicId -> marks
   const [saving, setSaving] = useState(false)
+  const [confirmId, setConfirmId] = useState(null)   // attempt pending delete-confirm
 
   const component = mine.find((c) => String(c.id) === String(componentId))
   const maxMark = component?.max_raw_mark
@@ -57,7 +58,10 @@ export default function Predictor({ user }) {
     if (component?.syllabus_code && component?.paper_number) {
       getTopicsForComponent(component.syllabus_code, component.paper_number)
         .then(setTopics)
-        .catch(() => setTopics([]))
+        .catch((e) => {
+          console.warn('[threshold] could not load the topic list for this paper', e)
+          setTopics([])
+        })
     } else {
       setTopics([])
     }
@@ -84,6 +88,7 @@ export default function Predictor({ user }) {
 
   async function save() {
     setError(null)
+    if (!user?.id) { setError('Your session expired — sign in again to save this.'); return }
     const mark = Number(rawMark)
     if (!componentId || !sessionId) { setError('Pick a paper and a session.'); return }
     if (!Number.isFinite(mark) || mark < 0) { setError('Enter the mark you scored.'); return }
@@ -120,6 +125,7 @@ export default function Predictor({ user }) {
   }
 
   async function remove(id) {
+    setConfirmId(null)
     try {
       await deleteAttempt(id)
       await refresh(componentId)
@@ -365,9 +371,22 @@ export default function Predictor({ user }) {
                     <td>{a.timed ? 'Timed' : 'Untimed'}</td>
                     <td>{a.taken_at ? String(a.taken_at).slice(0, 10) : '—'}</td>
                     <td>
-                      <button className="linkish linkish--inline" onClick={() => remove(a.id)}>
-                        Remove
-                      </button>
+                      {confirmId === a.id ? (
+                        <>
+                          Remove?{' '}
+                          <button className="linkish linkish--inline" onClick={() => remove(a.id)}>
+                            yes
+                          </button>
+                          {' / '}
+                          <button className="linkish linkish--inline" onClick={() => setConfirmId(null)}>
+                            no
+                          </button>
+                        </>
+                      ) : (
+                        <button className="linkish linkish--inline" onClick={() => setConfirmId(a.id)}>
+                          Remove
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

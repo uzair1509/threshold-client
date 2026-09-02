@@ -47,14 +47,14 @@ export default function Auth() {
         // the student should land straight in onboarding rather than on
         // a page telling them to check an inbox.
         if (created) {
-          await reconcileGuestPicks(created.id).catch(() => {})
+          await reconcileGuestPicks(created.id).catch((e) => console.warn('[threshold] guest-picks reconcile failed', e))
           navigate('/welcome')
         } else setSent(true)
       } else {
         const u = await signIn(email.trim(), password)
         // Fold in any papers ticked while logged out before the
         // destination page tries to read them.
-        await reconcileGuestPicks(u?.id).catch(() => {})
+        await reconcileGuestPicks(u?.id).catch((e) => console.warn('[threshold] guest-picks reconcile failed', e))
         navigate(from ?? '/predictor', { replace: true })
       }
     } catch (e) {

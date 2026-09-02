@@ -193,7 +193,9 @@ h1,h2,h3,.wordmark{
   position:sticky;top:0;
 }
 .thresholds tbody th[scope='row']{text-align:left;font-weight:600;position:sticky;left:0;background:#fff}
-.thresholds tbody tr:hover td,.thresholds tbody tr:hover th{background:#FAF8F1}
+@media(hover:hover){
+  .thresholds tbody tr:hover td,.thresholds tbody tr:hover th{background:#FAF8F1}
+}
 .thresholds .yr{opacity:.55}
 .thresholds tbody tr:last-child th,.thresholds tbody tr:last-child td{border-bottom:0}
 
@@ -214,7 +216,7 @@ h1,h2,h3,.wordmark{
   cursor:pointer;color:var(--ink);
 }
 .picker li:last-child .picker__row{border-bottom:0}
-.picker__row:hover{background:#FAF8F1}
+@media(hover:hover){ .picker__row:hover{background:#FAF8F1} }
 .picker__row.is-on{background:var(--lemon)}
 .picker__row input{accent-color:var(--ink);width:19px;height:19px;flex:none}
 .picker__code{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;white-space:nowrap}
@@ -645,9 +647,11 @@ h1,h2,h3,.wordmark{
   padding:16px 18px;border-bottom:2px solid #E3E0D6;color:var(--ink);
 }
 .papers li:last-child{ border-bottom:0 }
-.paper:hover{ background:#FAF8F1 }
 .paper.is-empty{ background:#F4F2EA;color:#7C8983 }
-.paper.is-empty:hover{ background:#EFEDE4 }
+@media(hover:hover){
+  .paper:hover{ background:#FAF8F1 }
+  .paper.is-empty:hover{ background:#EFEDE4 }
+}
 
 .paper__code{
   font-family:"IBM Plex Mono",monospace;font-size:15px;
@@ -916,3 +920,14 @@ h1,h2,h3,.wordmark{
   font-family:"IBM Plex Mono",monospace; font-size:13px; opacity:.7; margin:2px 0 0;
 }
 .pick-flat{ display:flex; flex-direction:column; gap:10px }
+
+/* ---------------------------------------------------------------
+   APPEND — home hero "You · 58" tag: the absolutely-positioned tag
+   hangs 72px above a zero-height .needle, and on the narrowest
+   phones that put it on top of the grade bands. Give it clearance.
+   --------------------------------------------------------------- */
+@media(max-width:420px){
+  .scale-top{ margin-bottom:46px }
+  .needle-in{ top:-64px }
+  .needle-tag{ font-size:12px; padding:4px 9px }
+}

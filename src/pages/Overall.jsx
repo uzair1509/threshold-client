@@ -89,7 +89,10 @@ export default function Overall() {
 
   useEffect(() => {
     if (!syllabus) return
-    getSyllabusCombinations(syllabus).then(setAvailable).catch(() => setAvailable([]))
+    getSyllabusCombinations(syllabus).then(setAvailable).catch((e) => {
+      console.warn('[threshold] could not load published combinations', e)
+      setAvailable([])
+    })
   }, [syllabus])
 
   useEffect(() => {
@@ -129,6 +132,12 @@ export default function Overall() {
   })
   const aStarCount = earned.filter((g) => g === 'a*').length
   const aOrBetter = earned.filter((g) => g === 'a*' || g === 'a').length
+
+  // A* lines actually published across these sessions. Some sessions
+  // release a–e but no a*; if NONE carry one, the "A* line" stat and the
+  // drift sentence have nothing to report (and would otherwise render
+  // "Infinity–0" / "moved by -Infinity marks").
+  const aStarLines = sessions.map((s) => s.grades['a*']).filter((v) => v != null)
 
   if (loading) return <div className="page"><p className="notice">Loading&hellip;</p></div>
 
@@ -274,11 +283,13 @@ export default function Overall() {
           <div className="stats">
             <Stat label="A* sessions" value={`${aStarCount}/${sessions.length}`} sub="you'd have got it" />
             <Stat label="A or better" value={`${aOrBetter}/${sessions.length}`} sub="of the sessions on record" />
-            <Stat
-              label="A* line"
-              value={`${Math.min(...sessions.map((s) => s.grades['a*'] ?? Infinity))}\u2013${Math.max(...sessions.map((s) => s.grades['a*'] ?? 0))}`}
-              sub="kindest to cruellest"
-            />
+            {aStarLines.length > 0 && (
+              <Stat
+                label="A* line"
+                value={`${Math.min(...aStarLines)}\u2013${Math.max(...aStarLines)}`}
+                sub="kindest to cruellest"
+              />
+            )}
             <Stat label="Your total" value={weightedTotal} sub={maxWeighted ? `out of ${maxWeighted}` : ''} />
           </div>
 
@@ -317,12 +328,15 @@ export default function Overall() {
 
           <p className="footnote">
             This is what your current timed average would have earned in each
-            past session. It isn't a prediction about the one you sit. The
-            A* line has moved by{' '}
-            {Math.max(...sessions.map((s) => s.grades['a*'] ?? 0)) -
-              Math.min(...sessions.map((s) => s.grades['a*'] ?? Infinity))}{' '}
-            marks across these sessions. Anyone quoting you a single number
-            is guessing.
+            past session. It isn't a prediction about the one you sit.
+            {aStarLines.length > 1 && (
+              <>
+                {' '}The A* line has moved by{' '}
+                {Math.max(...aStarLines) - Math.min(...aStarLines)}{' '}
+                marks across these sessions. Anyone quoting you a single number
+                is guessing.
+              </>
+            )}
           </p>
         </section>
       )}
