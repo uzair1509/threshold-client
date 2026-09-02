@@ -195,7 +195,7 @@ export default function Predictor({ user }) {
         ) : (
           <div className="stats">
             <Stat label="Average" value={forecast.mean} sub={maxMark ? `out of ${maxMark}` : ''} />
-            <Stat label="Spread" value={forecast.sd == null ? 'â€”' : `Â±${forecast.sd}`} sub="marks" />
+            <Stat label="Spread" value={forecast.sd == null ? '—' : `±${forecast.sd}`} sub="marks" />
             <Stat
               label="Trend"
               value={forecast.trend > 0 ? `+${forecast.trend}` : forecast.trend}
@@ -203,7 +203,7 @@ export default function Predictor({ user }) {
             />
             <Stat
               label="Most often"
-              value={forecast.modalGrade ? forecast.modalGrade.toUpperCase() : 'â€”'}
+              value={forecast.modalGrade ? forecast.modalGrade.toUpperCase() : '—'}
               sub="what that mark gets"
             />
           </div>
@@ -247,14 +247,14 @@ export default function Predictor({ user }) {
             {boundaries.length} past sessions. That's what happened before. It isn't a promise about your
             session.{' '}
             {forecast.marksToNext.n > 0 &&
-              `Next grade up is ${forecast.marksToNext.mean} marks away on average (${forecast.marksToNext.min}â€“${forecast.marksToNext.max} depending on the session).`}
+              `Next grade up is ${forecast.marksToNext.mean} marks away on average (${forecast.marksToNext.min}–${forecast.marksToNext.max} depending on the session).`}
           </p>
         )}
 
         {forecast.excludedUntimed > 0 && (
           <p className="footnote">
             {forecast.excludedUntimed} untimed attempt
-            {forecast.excludedUntimed === 1 ? ' is' : 's are'} excluded â€” a paper done in your own time
+            {forecast.excludedUntimed === 1 ? ' is' : 's are'} excluded — a paper done in your own time
             isn't a mark.
           </p>
         )}
@@ -331,7 +331,7 @@ export default function Predictor({ user }) {
               : 'Skip the topics if you cannot remember'}
           </p>
           <button className="btn btn--auto" onClick={save} disabled={saving}>
-            {saving ? 'Savingâ€¦' : 'Save it'}
+            {saving ? 'Saving…' : 'Save it'}
           </button>
         </div>
       </section>
@@ -360,11 +360,11 @@ export default function Predictor({ user }) {
                     <th scope="row">
                       {a.exam_sessions
                         ? `${a.exam_sessions.series} ${a.exam_sessions.year}`
-                        : 'â€”'}
+                        : '—'}
                     </th>
                     <td>{a.raw_mark}{maxMark ? `/${maxMark}` : ''}</td>
                     <td>{a.timed ? 'Timed' : 'Untimed'}</td>
-                    <td>{a.taken_at ? String(a.taken_at).slice(0, 10) : 'â€”'}</td>
+                    <td>{a.taken_at ? String(a.taken_at).slice(0, 10) : '—'}</td>
                     <td>
                       <button className="linkish linkish--inline" onClick={() => remove(a.id)}>
                         Remove
@@ -385,7 +385,7 @@ function Stat({ label, value, sub }) {
   return (
     <div className="stat">
       <p className="stat__label">{label}</p>
-      <p className="stat__value">{value ?? 'â€”'}</p>
+      <p className="stat__value">{value ?? '—'}</p>
       <p className="stat__sub">{sub}</p>
     </div>
   )

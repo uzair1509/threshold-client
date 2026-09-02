@@ -2,7 +2,7 @@
 import { variantOf } from './combinations'
 
 // ===============================================================
-// REFERENCE DATA â€” readable without a session
+// REFERENCE DATA — readable without a session
 // ===============================================================
 
 /**
@@ -107,7 +107,7 @@ export async function getTopics(syllabusCode) {
   return data
 }
 
-/** Full boundary history for one component â€” powers the scale graphic. */
+/** Full boundary history for one component — powers the scale graphic. */
 export async function getBoundaryHistory(componentId) {
   const { data, error } = await sb
     .from('component_thresholds')
@@ -128,7 +128,7 @@ export async function getBoundaryHistory(componentId) {
 }
 
 // ===============================================================
-// USER DATA â€” requires a session; RLS scopes every row to auth.uid()
+// USER DATA — requires a session; RLS scopes every row to auth.uid()
 // ===============================================================
 
 export async function getProfile() {
@@ -234,7 +234,7 @@ export async function getMySummary(componentId) {
   return componentId ? data[0] ?? null : data
 }
 
-/** Marks lost per topic â€” the "where the marks are going" panel. */
+/** Marks lost per topic — the "where the marks are going" panel. */
 export async function getMyTopicLosses(componentId) {
   const { data, error } = await sb
     .from('my_topic_losses')
@@ -268,7 +268,7 @@ export async function gradeForMark(componentId, rawMark) {
  * Every past session's syllabus-level thresholds for one combination
  * of papers, with the margin against a given weighted total.
  *
- * componentCodes: ['11','31','41','51'] Ã¢â‚¬â€ must be exactly the papers
+ * componentCodes: ['11','31','41','51'] — must be exactly the papers
  * the student sits. Carry-forward rows are excluded server-side.
  *
  * -> [{ session_id, series, year, components, max_weighted_mark,
@@ -339,7 +339,7 @@ export async function getTopicsForComponent(syllabusCode, paperNumber) {
 
 // ===============================================================
 // TIMETABLE
-// One timetable per (session, zone) Ã¢â‚¬â€ Zone 4 sits a paper on a
+// One timetable per (session, zone) — Zone 4 sits a paper on a
 // different day from Zone 1, so the zone is never optional.
 // ===============================================================
 

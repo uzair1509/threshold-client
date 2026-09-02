@@ -283,7 +283,7 @@ h1,h2,h3,.wordmark{
   bottom:auto;
 }
 /* ---------------------------------------------------------------
-   APPEND TO THE END OF src/styles.css  â€” predictor page
+   APPEND TO THE END OF src/styles.css  — predictor page
    --------------------------------------------------------------- */
 
 .stats{
@@ -357,7 +357,7 @@ h1,h2,h3,.wordmark{
 .picker__num::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0 }
 .picker__num{ -moz-appearance:textfield; appearance:textfield }
 /* ---------------------------------------------------------------
-   APPEND TO THE END OF src/styles.css  â€” onboarding
+   APPEND TO THE END OF src/styles.css  — onboarding
    --------------------------------------------------------------- */
 
 .subject{ margin-bottom:14px }
@@ -409,7 +409,7 @@ h1,h2,h3,.wordmark{
   padding:9px 14px;
 }
 /* ---------------------------------------------------------------
-   APPEND TO THE END OF src/styles.css  â€” landing page
+   APPEND TO THE END OF src/styles.css  — landing page
    --------------------------------------------------------------- */
 
 .home{ }
@@ -524,7 +524,7 @@ h1,h2,h3,.wordmark{
 .step h3{ font-size:20px;margin:0 0 8px }
 .step p{ margin:0;font-size:15px;opacity:.8;max-width:56ch }
 /* ---------------------------------------------------------------
-   APPEND TO THE END OF src/styles.css  â€” logo, outlined headings,
+   APPEND TO THE END OF src/styles.css  — logo, outlined headings,
    red sign-out
    --------------------------------------------------------------- */
 
@@ -561,7 +561,7 @@ h1,h2,h3,.wordmark{
   text-shadow:3px 3px 0 var(--ink);
 }
 
-/* Smaller headings inside cards stay clean â€” outlining everything
+/* Smaller headings inside cards stay clean — outlining everything
    turns into noise. */
 .tile h3, .step h3, .panel h3{
   -webkit-text-stroke:0;
@@ -626,7 +626,7 @@ h1,h2,h3,.wordmark{
   margin:0;
 }
 /* ---------------------------------------------------------------
-   APPEND TO THE END OF src/styles.css  â€” papers list
+   APPEND TO THE END OF src/styles.css  — papers list
    --------------------------------------------------------------- */
 
 .papers{
@@ -672,7 +672,7 @@ h1,h2,h3,.wordmark{
   background:transparent;cursor:default;
 }
 /* ---------------------------------------------------------------
-   APPEND TO THE END OF src/styles.css  â€” timetable
+   APPEND TO THE END OF src/styles.css  — timetable
    --------------------------------------------------------------- */
 
 .exams{
