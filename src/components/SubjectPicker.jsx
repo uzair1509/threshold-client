@@ -25,11 +25,13 @@ export default function SubjectPicker({ syllabuses, componentsByCode, picked, on
     (componentsByCode[code] ?? []).filter((c) => picked.has(String(c.id))).length
 
   // Groups, in the fixed category order, each sorted by subject name.
+  // A syllabus with a missing title/code shouldn't crash the picker,
+  // so every name/code read below is guarded with `?? ''`.
   const grouped = useMemo(() => {
     const buckets = Object.fromEntries(CATEGORIES.map((c) => [c, []]))
-    for (const s of syllabuses) buckets[categoryFor(s.code)].push(s)
+    for (const s of syllabuses) buckets[categoryFor(s.code ?? '')].push(s)
     for (const c of CATEGORIES) {
-      buckets[c].sort((a, b) => a.name.localeCompare(b.name))
+      buckets[c].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
     }
     return buckets
   }, [syllabuses])
@@ -38,8 +40,8 @@ export default function SubjectPicker({ syllabuses, componentsByCode, picked, on
   const matches = useMemo(() => {
     if (!q) return []
     return syllabuses
-      .filter((s) => s.name.toLowerCase().includes(q) || s.code.toLowerCase().includes(q))
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .filter((s) => (s.name ?? '').toLowerCase().includes(q) || (s.code ?? '').toLowerCase().includes(q))
+      .sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
   }, [syllabuses, q])
 
   // Variant clashes are per subject: 9709/11 with 9702/32 is fine,
@@ -230,14 +232,15 @@ function SubjectRow({ syl, comps, picked, onToggle, isOpen, onOpenToggle, query,
 
 /** Wrap the searched substring of `text` in <mark>; plain text when not searching. */
 function mark(text, query) {
-  if (!query) return text
-  const i = text.toLowerCase().indexOf(query)
-  if (i === -1) return text
+  const s = text ?? ''
+  if (!query) return s
+  const i = s.toLowerCase().indexOf(query)
+  if (i === -1) return s
   return (
     <>
-      {text.slice(0, i)}
-      <mark>{text.slice(i, i + query.length)}</mark>
-      {text.slice(i + query.length)}
+      {s.slice(0, i)}
+      <mark>{s.slice(i, i + query.length)}</mark>
+      {s.slice(i + query.length)}
     </>
   )
 }
