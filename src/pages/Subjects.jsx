@@ -153,18 +153,24 @@ export default function Subjects({ user }) {
             ? 'Nothing picked yet'
             : `${picked.size} paper${picked.size === 1 ? '' : 's'} selected`}
         </p>
-        <button className="btn btn--auto" onClick={save} disabled={saving}>
-          {saving ? 'Saving…' : 'Save my subjects'}
+        <button
+          className="btn btn--auto"
+          onClick={save}
+          disabled={saving || saved}
+        >
+          {saving ? 'Saving…' : saved ? 'Saved' : 'Save my subjects'}
         </button>
       </div>
 
       {saved && (
-        <p className="notice">
-          Saved.{' '}
-          <button className="linkish linkish--inline" onClick={() => navigate('/predictor')}>
-            Go to my marks
+        <div className="picker__next">
+          <p className="picker__next-note">
+            Paper list saved. Next, log a mark to get a forecast.
+          </p>
+          <button className="btn" onClick={() => navigate('/predictor')}>
+            Go to my marks &rarr;
           </button>
-        </p>
+        </div>
       )}
     </div>
   )
