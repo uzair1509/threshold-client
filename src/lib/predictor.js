@@ -51,7 +51,7 @@ export function gradeFrequency(rows) {
 export function timedMean(attempts) {
   const timed = [...(attempts ?? [])]
     .filter((a) => a.timed && Number.isFinite(a.raw_mark))
-    .sort((a, b) => new Date(a.taken_at) - new Date(b.taken_at))
+    .sort(byTakenAt)
   if (timed.length === 0) return null
   return weightedMean(timed.map((a) => a.raw_mark), recencyWeights(timed.length))
 }
@@ -59,6 +59,15 @@ export function timedMean(attempts) {
 // ---------------------------------------------------------------
 // Internals
 // ---------------------------------------------------------------
+
+/**
+ * Oldest attempt first. String-compares the ISO taken_at (which sorts
+ * chronologically) rather than Date subtraction, so a null/blank
+ * taken_at can't turn the comparator into NaN and scramble the order.
+ */
+function byTakenAt(a, b) {
+  return String(a.taken_at ?? '').localeCompare(String(b.taken_at ?? ''))
+}
 
 /** Exponential weight by position: newest attempt gets 1, decaying backwards. */
 function recencyWeights(n) {
@@ -143,7 +152,7 @@ export function summarisePrediction(attempts, boundaries, opts = {}) {
 
   const all = [...(attempts ?? [])]
     .filter((a) => Number.isFinite(a.raw_mark))
-    .sort((a, b) => new Date(a.taken_at) - new Date(b.taken_at))
+    .sort(byTakenAt)
 
   const timed = all.filter((a) => a.timed)
   const excludedUntimed = all.length - timed.length

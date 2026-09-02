@@ -69,7 +69,7 @@ export default function SubjectPicker({ syllabuses, componentsByCode, picked, on
     const cats = new Set()
     for (const s of syllabuses) {
       if ((componentsByCode[s.code] ?? []).some((c) => picked.has(String(c.id)))) {
-        cats.add(categoryFor(s.code))
+        cats.add(categoryFor(s.code ?? ''))
       }
     }
     if (cats.size > 0) setOpenCats(cats)
@@ -200,7 +200,7 @@ function SubjectRow({ syl, comps, picked, onToggle, isOpen, onOpenToggle, query,
           <span className="subject__name">{mark(syl.name, query)}</span>
           <span className="subject__code">
             {mark(syl.code, query)} &middot; {syl.level ?? 'A Level'}
-            {showCategory ? ` · ${categoryFor(syl.code)}` : ''}
+            {showCategory ? ` · ${categoryFor(syl.code ?? '')}` : ''}
           </span>
         </span>
         {n > 0 && <span className="subject__count">{n} picked</span>}

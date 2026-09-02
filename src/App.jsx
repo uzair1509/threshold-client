@@ -33,7 +33,7 @@ function Placeholder({ title, body }) {
 /** Anything user-scoped needs a session; RLS would reject it anyway. */
 function RequireAuth({ user, ready, children }) {
   const location = useLocation()
-  if (!ready) return <div className="page"><p className="notice">&hellip;</p></div>
+  if (!ready) return <div className="page"><p className="notice">Checking your session&hellip;</p></div>
   if (!user) return <Navigate to="/auth" replace state={{ from: location }} />
   return children
 }
@@ -50,11 +50,22 @@ export default function App() {
     const handle = (u) => {
       setUser(u)
       setReady(true)
-      if (u) reconcileGuestPicks(u.id).catch(() => {})
+      if (u) {
+        reconcileGuestPicks(u.id).catch((e) =>
+          console.warn('[threshold] guest-picks reconcile failed, will retry on next auth event', e),
+        )
+      }
     }
     // onAuthChange doesn't fire for an already-restored session on some
-    // versions, so read the current user once on mount as well.
-    getUser().then(handle)
+    // versions, so read the current user once on mount as well. Race it
+    // against a timeout so a hung network call can't leave every gated
+    // route stuck on "Checking your session…" forever — fall through to
+    // logged-out (which routes to /auth) and let onAuthChange correct it
+    // if a session does turn up.
+    Promise.race([
+      getUser(),
+      new Promise((resolve) => setTimeout(() => resolve(null), 8000)),
+    ]).then(handle)
     const off = onAuthChange(handle)
     return () => { if (typeof off === 'function') off() }
   }, [])
@@ -63,7 +74,7 @@ export default function App() {
     <BrowserRouter>
       <div className="shell">
         <nav className="nav">
-          <NavLink to="/" className="wordmark" onClick={() => setMenuOpen(false)}>
+          <NavLink to="/" end className="wordmark" onClick={() => setMenuOpen(false)}>
             <svg className="wordmark__logo" viewBox="0 0 64 64" aria-hidden="true">
               <rect x="6" y="40" width="52" height="11" rx="2" fill="#F5D13F" stroke="#08201A" strokeWidth="3"/>
               <rect x="6" y="26" width="52" height="11" rx="2" fill="#A8D8EC" stroke="#08201A" strokeWidth="3"/>
@@ -81,7 +92,7 @@ export default function App() {
           </button>
           <div
             className={`nav__links ${menuOpen ? 'is-open' : ''}`}
-            onClick={() => setMenuOpen(false)}
+            onClick={(e) => { if (e.target.closest('a, button')) setMenuOpen(false) }}
           >
             <NavLink to="/boundaries">Boundaries</NavLink>
             <NavLink to="/subjects">Subjects</NavLink>
