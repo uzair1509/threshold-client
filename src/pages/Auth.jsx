@@ -1,6 +1,7 @@
 ﻿import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { signIn, signUp } from '../lib/supabase'
+import { reconcileGuestPicks } from '../lib/queries'
 
 const SIGNIN_INTENT = {
   '/predictor': 'log your marks',
@@ -45,10 +46,15 @@ export default function Auth() {
         // With email confirmation off, signUp returns a live session and
         // the student should land straight in onboarding rather than on
         // a page telling them to check an inbox.
-        if (created) navigate('/welcome')
-        else setSent(true)
+        if (created) {
+          await reconcileGuestPicks(created.id).catch(() => {})
+          navigate('/welcome')
+        } else setSent(true)
       } else {
-        await signIn(email.trim(), password)
+        const u = await signIn(email.trim(), password)
+        // Fold in any papers ticked while logged out before the
+        // destination page tries to read them.
+        await reconcileGuestPicks(u?.id).catch(() => {})
         navigate(from ?? '/predictor', { replace: true })
       }
     } catch (e) {

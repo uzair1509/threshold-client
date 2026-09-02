@@ -2,6 +2,7 @@
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents, getSessions, logAttempt } from '../lib/queries'
+import { readGuestPicks, writeGuestPicks } from '../lib/guestPicks'
 import SubjectPicker from '../components/SubjectPicker'
 
 /**
@@ -32,11 +33,22 @@ export default function Welcome({ user }) {
   const navigate = useNavigate()
 
   useEffect(() => {
-    Promise.all([fetchSyllabuses(), getMyComponents(), getSessions()])
+    // Step 1 is open to logged-out visitors: syllabuses and sessions read
+    // fine anon, and a guest's picks come from localStorage rather than
+    // user_components (RLS-scoped to auth.uid()).
+    Promise.all([
+      fetchSyllabuses(),
+      user ? getMyComponents() : Promise.resolve(null),
+      getSessions(),
+    ])
       .then(async ([syl, mine, ss]) => {
         setSyllabuses(syl)
         setSessions(ss ?? [])
-        setPicked(new Set((mine ?? []).map((c) => String(c.id))))
+        setPicked(
+          user
+            ? new Set((mine ?? []).map((c) => String(c.id)))
+            : new Set(readGuestPicks().map(String)),
+        )
         // Load every subject's papers up front so search and the group
         // counts work without a round-trip per expand.
         const entries = await Promise.all(
@@ -46,6 +58,8 @@ export default function Welcome({ user }) {
       })
       .catch((e) => setError(e.message))
       .finally(() => setLoading(false))
+    // Mount-only; signing in mid-onboarding routes back through here fresh.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const pickedList = useMemo(() => {
@@ -64,6 +78,16 @@ export default function Welcome({ user }) {
 
   async function savePapers() {
     if (picked.size === 0) { setError('Pick at least one paper.'); return }
+
+    // Guest: stash the picks on this device and send them to sign in.
+    // After auth they land back here, picks already folded into the
+    // account (reconcileGuestPicks), ready for step 2.
+    if (!user?.id) {
+      writeGuestPicks([...picked])
+      navigate('/auth', { state: { from: { pathname: '/welcome' } } })
+      return
+    }
+
     setBusy(true); setError(null)
     try {
       await setMyComponents(user.id, [...picked].map(Number))
@@ -125,7 +149,7 @@ export default function Welcome({ user }) {
                 : `${picked.size} paper${picked.size === 1 ? '' : 's'} selected`}
             </p>
             <button className="btn btn--auto" onClick={savePapers} disabled={busy}>
-              {busy ? 'Saving\u2026' : 'Next'}
+              {busy ? 'Saving\u2026' : user ? 'Next' : 'Next: sign in to save'}
             </button>
           </div>
         </>
