@@ -2,6 +2,40 @@
 import { variantOf } from './combinations'
 
 // ===============================================================
+// AUTH-ERROR RETRY
+// A transient clock skew between our stored session and the Supabase
+// edge can make PostgREST reject an otherwise-valid JWT ("JWT expired"
+// / PGRST301, or a JWSError with the token's iat in the future). That
+// dead-ends a gated screen — onboarding especially — on an error that
+// heals itself. Refresh the session once and retry before surfacing it.
+// ===============================================================
+
+function isAuthError(error) {
+  if (!error) return false
+  const code = String(error.code ?? '')
+  const msg = String(error.message ?? '').toLowerCase()
+  return (
+    code === 'PGRST301' ||
+    error.status === 401 ||
+    msg.includes('jwt') ||
+    msg.includes('token is expired') ||
+    msg.includes('issued at future')
+  )
+}
+
+/**
+ * Run a Supabase read and, on a JWT/auth error, refresh the session
+ * and try once more. `build` must return a FRESH query each call — a
+ * query builder can only be awaited once.
+ */
+async function withAuthRetry(build) {
+  const first = await build()
+  if (!isAuthError(first.error)) return first
+  await sb.auth.refreshSession()
+  return build()
+}
+
+// ===============================================================
 // REFERENCE DATA — readable without a session
 // ===============================================================
 
@@ -132,10 +166,12 @@ export async function getBoundaryHistory(componentId) {
 // ===============================================================
 
 export async function getProfile() {
-  const { data, error } = await sb
-    .from('profiles')
-    .select('id, display_name, city, target_session_id')
-    .single()
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('profiles')
+      .select('id, display_name, city, target_session_id')
+      .single(),
+  )
   if (error) throw error
   return data
 }
@@ -166,9 +202,11 @@ export async function setMyComponents(userId, componentIds) {
 }
 
 export async function getMyComponents() {
-  const { data, error } = await sb
-    .from('user_components')
-    .select('components ( id, syllabus_code, component_code, name, max_raw_mark, max_weighted_mark, paper_number, variant )')
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('user_components')
+      .select('components ( id, syllabus_code, component_code, name, max_raw_mark, max_weighted_mark, paper_number, variant )'),
+  )
   if (error) throw error
   return data.map((r) => r.components)
 }
@@ -209,13 +247,14 @@ export async function logAttempt({ userId, componentId, sessionId, rawMark, time
 }
 
 export async function getMyAttempts(componentId) {
-  let q = sb
-    .from('attempts')
-    .select('id, component_id, session_id, raw_mark, timed, taken_at, exam_sessions ( series, year )')
-    .order('taken_at', { ascending: false })
-  if (componentId) q = q.eq('component_id', componentId)
-
-  const { data, error } = await q
+  const { data, error } = await withAuthRetry(() => {
+    let q = sb
+      .from('attempts')
+      .select('id, component_id, session_id, raw_mark, timed, taken_at, exam_sessions ( series, year )')
+      .order('taken_at', { ascending: false })
+    if (componentId) q = q.eq('component_id', componentId)
+    return q
+  })
   if (error) throw error
   return data
 }
@@ -227,20 +266,24 @@ export async function deleteAttempt(attemptId) {
 
 /** Rolled-up mean / sd / best, straight from the view. */
 export async function getMySummary(componentId) {
-  let q = sb.from('my_component_summary').select('*')
-  if (componentId) q = q.eq('component_id', componentId)
-  const { data, error } = await q
+  const { data, error } = await withAuthRetry(() => {
+    let q = sb.from('my_component_summary').select('*')
+    if (componentId) q = q.eq('component_id', componentId)
+    return q
+  })
   if (error) throw error
   return componentId ? data[0] ?? null : data
 }
 
 /** Marks lost per topic — the "where the marks are going" panel. */
 export async function getMyTopicLosses(componentId) {
-  const { data, error } = await sb
-    .from('my_topic_losses')
-    .select('topic_id, topic, marks_lost')
-    .eq('component_id', componentId)
-    .order('marks_lost', { ascending: false })
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('my_topic_losses')
+      .select('topic_id, topic, marks_lost')
+      .eq('component_id', componentId)
+      .order('marks_lost', { ascending: false }),
+  )
   if (error) throw error
   return data
 }
@@ -286,7 +329,9 @@ export async function syllabusForecast(syllabusCode, componentCodes, weightedMar
 
 /** Rolled-up summary for every component the user has attempts on. */
 export async function getAllMySummaries() {
-  const { data, error } = await sb.from('my_component_summary').select('*')
+  const { data, error } = await withAuthRetry(() =>
+    sb.from('my_component_summary').select('*'),
+  )
   if (error) throw error
   return data
 }
