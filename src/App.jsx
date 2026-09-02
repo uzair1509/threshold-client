@@ -85,7 +85,7 @@ export default function App() {
           >
             <NavLink to="/boundaries">Boundaries</NavLink>
             <NavLink to="/subjects">Subjects</NavLink>
-            <NavLink to="/predictor">My marks</NavLink>
+            <NavLink to="/predictor" className={user ? undefined : 'locked'}>My marks</NavLink>
             <NavLink to="/timetable" className={user ? undefined : 'locked'}>Exam dates</NavLink>
             <NavLink to="/overall" className={user ? undefined : 'locked'}>My grade</NavLink>
             {user ? (
