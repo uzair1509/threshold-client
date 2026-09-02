@@ -1,5 +1,6 @@
 ﻿import { sb } from './supabase'
 import { variantOf } from './combinations'
+import { readGuestPicks, clearGuestPicks } from './guestPicks'
 
 // ===============================================================
 // AUTH-ERROR RETRY
@@ -199,6 +200,38 @@ export async function setMyComponents(userId, componentIds) {
     .select()
   if (error) throw error
   return data
+}
+
+/**
+ * Carry a logged-out visitor's onboarding picks into their account on
+ * first sign-in. Only applies them if the account has NO subjects yet —
+ * an established selection is never overwritten by a stray guest cart.
+ * Clears the local picks either way. Safe to call on every auth change.
+ *
+ * Both Auth.jsx (right after sign-in) and App.jsx (on the SIGNED_IN
+ * event) call this, so it can fire twice near-simultaneously; the
+ * in-flight guard collapses that to one run — without it two concurrent
+ * setMyComponents() calls could interleave their delete/insert.
+ */
+let reconciling = null
+export function reconcileGuestPicks(userId) {
+  if (!userId) return Promise.resolve()
+  if (reconciling) return reconciling
+  reconciling = (async () => {
+    const pending = readGuestPicks()
+    if (pending.length === 0) return
+
+    const existing = await withAuthRetry(() =>
+      sb.from('user_components').select('component_id'),
+    )
+    if (existing.error) throw existing.error
+
+    if ((existing.data ?? []).length === 0) {
+      await setMyComponents(userId, pending)
+    }
+    clearGuestPicks()
+  })().finally(() => { reconciling = null })
+  return reconciling
 }
 
 export async function getMyComponents() {

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents } from '../lib/queries'
+import { readGuestPicks, writeGuestPicks } from '../lib/guestPicks'
 import SubjectPicker from '../components/SubjectPicker'
 
 /**
@@ -23,14 +24,20 @@ export default function Subjects({ user }) {
 
   const navigate = useNavigate()
 
-  // Existing selection, so revisiting the page doesn't wipe it.
+  // Existing selection, so revisiting the page doesn't wipe it. Logged
+  // out, that selection lives in this device's localStorage instead of
+  // user_components (which is RLS-scoped to auth.uid()).
   useEffect(() => {
     let live = true
-    Promise.all([fetchSyllabuses(), getMyComponents()])
+    Promise.all([fetchSyllabuses(), user ? getMyComponents() : Promise.resolve(null)])
       .then(async ([syl, mine]) => {
         if (!live) return
         setSyllabuses(syl)
-        setPicked(new Set((mine ?? []).map((c) => String(c.id))))
+        setPicked(
+          user
+            ? new Set((mine ?? []).map((c) => String(c.id)))
+            : new Set(readGuestPicks().map(String)),
+        )
         const entries = await Promise.all(
           syl.map(async (s) => [s.code, await fetchComponents(s.code)]),
         )
@@ -39,6 +46,9 @@ export default function Subjects({ user }) {
       .catch((e) => live && setError(e.message))
       .finally(() => live && setLoading(false))
     return () => { live = false }
+    // Mount-only: signing in while on this page is handled by a reload,
+    // not a live refresh, so we don't race the guest-picks reconcile.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   function toggle(id) {
@@ -53,7 +63,11 @@ export default function Subjects({ user }) {
 
   async function save() {
     if (!user?.id) {
-      setError('You need to be signed in to save subjects.')
+      // Guest: keep the picks on this device. They move into the account
+      // automatically on first sign-in (reconcileGuestPicks).
+      writeGuestPicks([...picked])
+      setError(null)
+      setSaved(true)
       return
     }
     setSaving(true)
@@ -111,13 +125,28 @@ export default function Subjects({ user }) {
         </button>
       </div>
 
-      {saved && (
+      {saved && user && (
         <div className="picker__next">
           <p className="picker__next-note">
             Paper list saved. Next, log a mark to get a forecast.
           </p>
           <button className="btn" onClick={() => navigate('/predictor')}>
             Go to my marks &rarr;
+          </button>
+        </div>
+      )}
+
+      {saved && !user && (
+        <div className="picker__next">
+          <p className="picker__next-note">
+            Saved on this device. Sign in and your papers move to your
+            account automatically — nothing to re-pick.
+          </p>
+          <button
+            className="btn"
+            onClick={() => navigate('/auth', { state: { from: { pathname: '/predictor' } } })}
+          >
+            Sign in to keep these &rarr;
           </button>
         </div>
       )}

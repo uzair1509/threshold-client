@@ -8,6 +8,7 @@ import {
   useLocation,
 } from 'react-router-dom'
 import { onAuthChange, getUser, signOut } from './lib/supabase'
+import { reconcileGuestPicks } from './lib/queries'
 import Boundaries from './pages/Boundaries'
 import Auth from './pages/Auth'
 import Subjects from './pages/Subjects'
@@ -43,10 +44,18 @@ export default function App() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
+    // A visitor who ticked papers on /welcome or /subjects while logged
+    // out has them in localStorage; fold them into the account the first
+    // time we see a session. Idempotent — clears the local copy itself.
+    const handle = (u) => {
+      setUser(u)
+      setReady(true)
+      if (u) reconcileGuestPicks(u.id).catch(() => {})
+    }
     // onAuthChange doesn't fire for an already-restored session on some
     // versions, so read the current user once on mount as well.
-    getUser().then((u) => { setUser(u); setReady(true) })
-    const off = onAuthChange((u) => { setUser(u); setReady(true) })
+    getUser().then(handle)
+    const off = onAuthChange(handle)
     return () => { if (typeof off === 'function') off() }
   }, [])
 
@@ -60,7 +69,7 @@ export default function App() {
               <rect x="6" y="26" width="52" height="11" rx="2" fill="#A8D8EC" stroke="#08201A" strokeWidth="3"/>
               <rect x="6" y="12" width="52" height="11" rx="2" fill="#FF5C39" stroke="#08201A" strokeWidth="3"/>
             </svg>
-            <span>Thresh<i>old</i></span>
+            <span>Thres<i>hold</i></span>
           </NavLink>
           <button
             className="nav__toggle"
@@ -75,7 +84,7 @@ export default function App() {
             onClick={() => setMenuOpen(false)}
           >
             <NavLink to="/boundaries">Boundaries</NavLink>
-            <NavLink to="/subjects" className={user ? undefined : 'locked'}>Subjects</NavLink>
+            <NavLink to="/subjects">Subjects</NavLink>
             <NavLink to="/predictor">My marks</NavLink>
             <NavLink to="/timetable" className={user ? undefined : 'locked'}>Exam dates</NavLink>
             <NavLink to="/overall" className={user ? undefined : 'locked'}>My grade</NavLink>
@@ -92,14 +101,9 @@ export default function App() {
             <Route path="/" element={<Home user={user} />} />
             <Route path="/boundaries" element={<Boundaries />} />
             <Route path="/auth" element={<Auth />} />
-            <Route
-              path="/subjects"
-              element={
-                <RequireAuth user={user} ready={ready}>
-                  <Subjects user={user} />
-                </RequireAuth>
-              }
-            />
+            {/* Onboarding step 1 is open to logged-out visitors — picks are
+                held locally and reconciled on sign-in (see Subjects/Welcome). */}
+            <Route path="/subjects" element={<Subjects user={user} />} />
             <Route
               path="/predictor"
               element={
@@ -108,14 +112,7 @@ export default function App() {
                 </RequireAuth>
               }
             />
-            <Route
-              path="/welcome"
-              element={
-                <RequireAuth user={user} ready={ready}>
-                  <Welcome user={user} />
-                </RequireAuth>
-              }
-            />
+            <Route path="/welcome" element={<Welcome user={user} />} />
             <Route
               path="/timetable"
               element={
