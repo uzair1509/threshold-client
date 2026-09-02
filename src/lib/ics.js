@@ -9,6 +9,8 @@
  * library for it would be heavier than the feature.
  */
 
+import { paperName } from './combinations'
+
 const SITTING_START = {
   am: [9, 0],
   pm: [13, 30],
@@ -74,6 +76,7 @@ export function buildIcs(exams, meta = {}) {
     const start = SITTING_START[e.sitting] ?? SITTING_START.am
     const code = `${e.syllabusCode}/${e.componentCode}`
     const uid = `${code}-${e.date}-${e.sitting}@threshold`
+    const label = paperName(e.componentCode, e.name)
 
     lines.push(
       'BEGIN:VEVENT',
@@ -81,10 +84,10 @@ export function buildIcs(exams, meta = {}) {
       `DTSTAMP:${now}`,
       `DTSTART:${localStamp(e.date, start)}`,
       `DTEND:${localStamp(e.date, start, e.durationMin ?? 90)}`,
-      `SUMMARY:${esc(`${code}${e.name ? ` — ${e.name}` : ''}`)}`,
+      `SUMMARY:${esc(`${code}${label ? ` — ${label}` : ''}`)}`,
       `DESCRIPTION:${esc(
         [
-          e.name ?? '',
+          label,
           `Paper ${e.componentCode}`,
           e.durationMin ? `${e.durationMin} minutes` : '',
           meta.zone ? `Administrative zone ${meta.zone}` : '',

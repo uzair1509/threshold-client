@@ -48,14 +48,22 @@ export function variantsIn(codes) {
 }
 
 /**
- * Human label for a component. The scraper stores name as
- * "Paper <n> variant <m>", which is correct for <paper><variant> codes
- * but nonsense ("Paper 0 variant 2") for sequential ones — there we
- * fall back to the code, which reads as "Paper 02".
+ * The scraper stores `name` as "Paper <n> variant <m>", which is right
+ * for <paper><variant> codes but nonsense ("Paper 0 variant 2") for a
+ * sequential component — there the code itself ("Paper 02") is the whole
+ * label, so the name is dropped.
+ *
+ * Every place that shows a component's name — the pickers, the boundary
+ * browser, the timetable, the calendar export — must go through this,
+ * not `component.name` directly.
  */
+export function paperName(code, name) {
+  return isSequentialComponent(code) ? '' : (name ?? '')
+}
+
+/** Same, taking a component row. */
 export function componentDescription(component) {
-  if (isSequentialComponent(component?.component_code)) return ''
-  return component?.name ?? ''
+  return paperName(component?.component_code, component?.name)
 }
 
 /** Paper numbers ticked more than once (e.g. both 11 and 12). */
