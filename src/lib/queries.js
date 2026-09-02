@@ -27,7 +27,7 @@ export async function getSyllabuses() {
 export async function getComponents(syllabusCode) {
   const { data, error } = await sb
     .from('components')
-    .select('id, component_code, paper_number, variant, name, max_raw_mark')
+    .select('id, component_code, paper_number, variant, name, max_raw_mark, max_weighted_mark')
     .eq('syllabus_code', syllabusCode)
     .order('paper_number')
     .order('variant')
@@ -167,7 +167,7 @@ export async function setMyComponents(userId, componentIds) {
 export async function getMyComponents() {
   const { data, error } = await sb
     .from('user_components')
-    .select('components ( id, syllabus_code, component_code, name, max_raw_mark, paper_number, variant )')
+    .select('components ( id, syllabus_code, component_code, name, max_raw_mark, max_weighted_mark, paper_number, variant )')
   if (error) throw error
   return data.map((r) => r.components)
 }
