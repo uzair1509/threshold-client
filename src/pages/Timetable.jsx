@@ -44,11 +44,14 @@ export default function Timetable({ user }) {
       .finally(() => setLoading(false))
   }, [])
 
-  // Sessions available for the chosen zone, newest first.
+  // Sessions available for the chosen zone, newest first — so the
+  // default selection below (sessions[0]) is the upcoming series, not
+  // the oldest one on record. Within a year, series run F/M < M/J < O/N
+  // chronologically, so a descending localeCompare puts the latest first.
   const sessions = useMemo(() => {
     return tables
       .filter((t) => t.zone === zone)
-      .sort((a, b) => a.year - b.year || a.series.localeCompare(b.series))
+      .sort((a, b) => b.year - a.year || b.series.localeCompare(a.series))
   }, [tables, zone])
 
   useEffect(() => {
@@ -251,7 +254,7 @@ export default function Timetable({ user }) {
           {doubles.map((d) => (
             <p key={d.date}>
               <b>{longDate(d.date)} is a double.</b>{' '}
-              {d.exams.map((e) => `${paperName(e.componentCode, e.name) || `${e.syllabusCode}/${e.componentCode}`} (${SITTING_LABEL[e.sitting].toLowerCase()})`).join(', then ')}.
+              {d.exams.map((e) => `${paperName(e.componentCode, e.name) || `${e.syllabusCode}/${e.componentCode}`} (${(SITTING_LABEL[e.sitting] ?? e.sitting ?? 'exam').toLowerCase()})`).join(', then ')}.
               Revise one of them early.
             </p>
           ))}
@@ -309,7 +312,7 @@ export default function Timetable({ user }) {
                         </span>
                         <span className="slot__name">{paperName(e.componentCode, e.name)}</span>
                         <span className="slot__when">
-                          {SITTING_LABEL[e.sitting]}
+                          {SITTING_LABEL[e.sitting] ?? e.sitting}
                           {e.durationMin ? ` · ${fmtDuration(e.durationMin)}` : ''}
                         </span>
                       </div>
