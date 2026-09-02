@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { downloadIcs } from '../lib/ics'
+import { paperName } from '../lib/combinations'
 import {
   getMyComponents,
   getTimetables,
@@ -250,7 +251,7 @@ export default function Timetable({ user }) {
           {doubles.map((d) => (
             <p key={d.date}>
               <b>{longDate(d.date)} is a double.</b>{' '}
-              {d.exams.map((e) => `${e.name ?? e.syllabusCode} (${SITTING_LABEL[e.sitting].toLowerCase()})`).join(', then ')}.
+              {d.exams.map((e) => `${paperName(e.componentCode, e.name) || `${e.syllabusCode}/${e.componentCode}`} (${SITTING_LABEL[e.sitting].toLowerCase()})`).join(', then ')}.
               Revise one of them early.
             </p>
           ))}
@@ -306,7 +307,7 @@ export default function Timetable({ user }) {
                         <span className="slot__code">
                           {e.syllabusCode}/{e.componentCode}
                         </span>
-                        <span className="slot__name">{e.name ?? ''}</span>
+                        <span className="slot__name">{paperName(e.componentCode, e.name)}</span>
                         <span className="slot__when">
                           {SITTING_LABEL[e.sitting]}
                           {e.durationMin ? ` · ${fmtDuration(e.durationMin)}` : ''}
