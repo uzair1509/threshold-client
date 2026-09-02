@@ -125,7 +125,7 @@ export default function Auth() {
         </label>
 
         <button className="btn" onClick={submit} disabled={busy}>
-          {busy ? 'Workingâ€¦' : isUp ? 'Create account' : 'Sign in'}
+          {busy ? 'Working…' : isUp ? 'Create account' : 'Sign in'}
         </button>
       </div>
 
@@ -147,7 +147,7 @@ export default function Auth() {
 /** Supabase error strings are for developers. These are for students. */
 function readable(msg = '') {
   const m = msg.toLowerCase()
-  if (m.includes('invalid login')) return 'That combination doesnâ€™t work. Try again.'
+  if (m.includes('invalid login')) return 'That combination doesn’t work. Try again.'
   if (m.includes('already registered')) return 'You already have an account. Sign in instead.'
   if (m.includes('rate limit')) return 'Too many attempts. Give it a minute.'
   if (m.includes('password')) return 'Passwords need 8 characters or more.'

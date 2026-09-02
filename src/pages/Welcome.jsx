@@ -8,7 +8,7 @@ import { checkSelection, componentDescription } from '../lib/combinations'
  * Two-step onboarding.
  *
  * Step 1 shows every subject at once rather than making the student
- * cycle a dropdown â€” most people sit three or four subjects and want
+ * cycle a dropdown — most people sit three or four subjects and want
  * to tick them in one pass.
  *
  * Step 2 asks for a single mark, because a predictor with no attempts
@@ -38,7 +38,7 @@ export default function Welcome({ user }) {
         setSyllabuses(syl)
         setSessions(ss ?? [])
         setPicked(new Set((mine ?? []).map((c) => String(c.id))))
-        // Load every subject's papers up front â€” five small queries.
+        // Load every subject's papers up front — five small queries.
         const entries = await Promise.all(
           syl.map(async (s) => [s.code, await fetchComponents(s.code)]),
         )
