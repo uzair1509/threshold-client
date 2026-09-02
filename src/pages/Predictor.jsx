@@ -10,6 +10,7 @@ import {
   deleteAttempt,
   gradeForMark,
 } from '../lib/queries'
+import { componentDescription } from '../lib/combinations'
 import { marginStats, gradeFrequency, summarisePrediction } from '../lib/predictor'
 
 export default function Predictor({ user }) {
@@ -164,11 +165,14 @@ export default function Predictor({ user }) {
         <label className="field">
           <span>Paper</span>
           <select value={componentId} onChange={(e) => setComponentId(e.target.value)}>
-            {mine.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.syllabus_code}/{c.component_code} {c.name ? `- ${c.name}` : ''}
-              </option>
-            ))}
+            {mine.map((c) => {
+              const desc = componentDescription(c)
+              return (
+                <option key={c.id} value={c.id}>
+                  {c.syllabus_code}/{c.component_code} {desc ? `- ${desc}` : ''}
+                </option>
+              )
+            })}
           </select>
         </label>
       </div>

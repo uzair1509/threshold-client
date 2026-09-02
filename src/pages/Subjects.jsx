@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents } from '../lib/queries'
+import { componentDescription } from '../lib/combinations'
 
 /**
  * Subject picker.
@@ -135,7 +136,7 @@ export default function Subjects({ user }) {
                     onChange={() => toggle(c.id)}
                   />
                   <span className="picker__code">Paper {c.component_code}</span>
-                  <span className="picker__name">{c.name ?? ''}</span>
+                  <span className="picker__name">{componentDescription(c)}</span>
                   <span className="picker__max">
                     {c.max_raw_mark ? `/${c.max_raw_mark}` : ''}
                   </span>

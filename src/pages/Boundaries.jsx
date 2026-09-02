@@ -6,6 +6,7 @@ import {
   GRADES,
 } from '../lib/adapters'
 import ThresholdLadder from '../components/ThresholdLadder'
+import { componentDescription } from '../lib/combinations'
 
 export default function Boundaries() {
   const [syllabuses, setSyllabuses] = useState([])
@@ -79,12 +80,15 @@ export default function Boundaries() {
             <option value="">
               {syllabus ? 'Choose a paper' : 'Pick a subject first'}
             </option>
-            {components.map((c) => (
-              <option key={c.id} value={c.id}>
-                Paper {c.component_code}
-                {c.name ? ' - ' + c.name : ''}
-              </option>
-            ))}
+            {components.map((c) => {
+              const desc = componentDescription(c)
+              return (
+                <option key={c.id} value={c.id}>
+                  Paper {c.component_code}
+                  {desc ? ' - ' + desc : ''}
+                </option>
+              )
+            })}
           </select>
         </label>
 
