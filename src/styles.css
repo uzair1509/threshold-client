@@ -225,6 +225,21 @@ h1,h2,h3,.wordmark{
 .picker__actions{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .picker__count{font-family:"IBM Plex Mono",monospace;font-size:14px;opacity:.7;margin:0}
 
+.picker__next{
+  margin-top:22px;padding-top:24px;border-top:3px solid var(--ink);
+  display:flex;flex-direction:column;gap:14px;
+}
+.picker__next-note{
+  margin:0;font-family:"IBM Plex Mono",monospace;font-size:14px;
+  display:flex;align-items:center;gap:9px;
+}
+.picker__next-note::before{
+  content:"\2713";flex:none;
+  display:grid;place-items:center;width:24px;height:24px;
+  background:var(--sky);color:var(--ink);border:2px solid var(--ink);
+  border-radius:50%;font-size:13px;font-weight:800;
+}
+
 /* ---------- footer ---------- */
 .foot{padding:48px 22px 40px;border-top:3px solid var(--ink)}
 .foot p{max-width:1080px;margin:0 auto;font-size:15px;opacity:.65}
