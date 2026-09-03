@@ -1,21 +1,29 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents } from '../lib/queries'
 import { readGuestPicks, writeGuestPicks } from '../lib/guestPicks'
+import { readLevel, writeLevel, syllabusLevel } from '../lib/level'
 import SubjectPicker from '../components/SubjectPicker'
+import LevelToggle from '../components/LevelToggle'
 
 /**
- * The standalone My-subjects page. Same picker as onboarding step 1
+ * The standalone My-subjects page. Same picker as onboarding step 2
  * (see SubjectPicker) — a student sits specific papers, not whole
  * syllabuses, so this only ever stores the components they tick.
+ *
+ * The O/A toggle is a view filter only: `picked` always holds the
+ * student's papers across BOTH levels (seeded once from storage on
+ * mount), so switching level and saving never drops the level you
+ * aren't looking at.
  */
 export default function Subjects({ user }) {
   const [syllabuses, setSyllabuses] = useState([])
   const [byCode, setByCode] = useState({})     // syllabusCode -> components[]
 
-  // Selected component ids, as strings, across every subject.
+  // Selected component ids, as strings, across every subject and level.
   const [picked, setPicked] = useState(() => new Set())
+  const [level, setLevel] = useState(() => readLevel() ?? 'A')
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -51,6 +59,30 @@ export default function Subjects({ user }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Only the current level's subjects reach the picker; switching is a
+  // pure React re-filter, no reload and no save.
+  const shownSyllabuses = useMemo(
+    () => syllabuses.filter((s) => syllabusLevel(s) === level),
+    [syllabuses, level],
+  )
+
+  // Picks that belong to the level currently on screen — for the count.
+  const shownPickedCount = useMemo(() => {
+    const visible = new Set(
+      shownSyllabuses.flatMap((s) => (byCode[s.code] ?? []).map((c) => String(c.id))),
+    )
+    let n = 0
+    for (const id of picked) if (visible.has(id)) n++
+    return n
+  }, [shownSyllabuses, byCode, picked])
+
+  function changeLevel(next) {
+    if (next === level) return
+    setLevel(next)
+    writeLevel(next)
+    setSaved(false)
+  }
+
   function toggle(id) {
     setSaved(false)
     setPicked((prev) => {
@@ -62,10 +94,15 @@ export default function Subjects({ user }) {
   }
 
   async function save() {
+    // `picked` spans both levels, so saving it whole IS the merge: this
+    // level's edits union the other level's untouched picks. Never filter
+    // it down to the visible level or the hidden one gets wiped.
+    const all = [...picked]
+
     if (!user?.id) {
       // Guest: keep the picks on this device. They move into the account
       // automatically on first sign-in (reconcileGuestPicks).
-      writeGuestPicks([...picked])
+      writeGuestPicks(all)
       setError(null)
       setSaved(true)
       return
@@ -73,7 +110,7 @@ export default function Subjects({ user }) {
     setSaving(true)
     setError(null)
     try {
-      await setMyComponents(user.id, [...picked].map(Number))
+      await setMyComponents(user.id, all.map(Number))
       setSaved(true)
     } catch (e) {
       setError(e.message)
@@ -90,6 +127,8 @@ export default function Subjects({ user }) {
     )
   }
 
+  const levelWord = level === 'A' ? 'A Level' : 'O Level'
+
   return (
     <div className="page">
       <header className="masthead">
@@ -103,8 +142,19 @@ export default function Subjects({ user }) {
 
       {error && <p className="notice notice--error">{error}</p>}
 
+      <LevelToggle level={level} onChange={changeLevel} />
+
+      {level === 'O' && (
+        <div className="warn">
+          <p>
+            More O-level subjects are on the way — right now only a handful
+            have full boundary data. A-level coverage is complete.
+          </p>
+        </div>
+      )}
+
       <SubjectPicker
-        syllabuses={syllabuses}
+        syllabuses={shownSyllabuses}
         componentsByCode={byCode}
         picked={picked}
         onToggle={toggle}
@@ -112,9 +162,9 @@ export default function Subjects({ user }) {
 
       <div className="picker__actions">
         <p className="picker__count">
-          {picked.size === 0
-            ? 'Nothing picked yet'
-            : `${picked.size} paper${picked.size === 1 ? '' : 's'} selected`}
+          {shownPickedCount === 0
+            ? `No ${levelWord} papers picked yet`
+            : `${shownPickedCount} ${levelWord} paper${shownPickedCount === 1 ? '' : 's'} selected`}
         </p>
         <button
           className="btn btn--auto"
