@@ -66,6 +66,24 @@ export function componentDescription(component) {
   return paperName(component?.component_code, component?.name)
 }
 
+/**
+ * The one human-readable label for a component, parsed from its CODE
+ * alone — never the scraper's `name` column, which is unreliable
+ * ("Paper 5 variant 8", empty, …). Every component row renders exactly
+ * this, at one weight, so nothing reads as two numbers for one paper.
+ *
+ *   01–09  → "Paper 1"             standalone component; the code IS the name
+ *   50, 60 → "Paper 5"            paper with no zonal variant
+ *   21     → "Paper 2, variant 1"
+ */
+export function paperLabel(code) {
+  const s = String(code ?? '')
+  if (!/^[0-9]{2}$/.test(s)) return s ? `Paper ${s}` : ''
+  if (isSequentialComponent(s)) return `Paper ${Number(s)}`
+  const variant = variantOf(s)
+  return variant == null ? `Paper ${s[0]}` : `Paper ${s[0]}, variant ${variant}`
+}
+
 /** Paper numbers ticked more than once (e.g. both 11 and 12). */
 export function duplicatePapers(codes) {
   const seen = {}
@@ -80,9 +98,16 @@ export function duplicatePapers(codes) {
  * Problems worth telling the student about, in plain language.
  * Returns [] when the selection could correspond to a real timetable.
  *
- * Sequential components need neither check: they carry no variant, and
- * two of them (speaking + writing, say) are two required papers, not a
- * clash — paperNumber and variantOf already exclude them.
+ * The ONLY check here is "two variants of the same paper" — you sit one
+ * variant of Paper 3, not both 32 and 33. Mixing variants ACROSS papers
+ * (32 with 41, say) is deliberately NOT flagged: the "one region, one
+ * last digit for everything" rule doesn't hold in practice — Cambridge
+ * publishes thresholds for plenty of mixed-variant combinations, and
+ * students genuinely sit them.
+ *
+ * Sequential components need no check: they carry no variant, and two of
+ * them (speaking + writing, say) are two required papers, not a clash —
+ * paperNumber already excludes them here.
  */
 export function checkSelection(codes) {
   const out = []
@@ -93,14 +118,6 @@ export function checkSelection(codes) {
     out.push(
       `You've picked more than one variant of Paper ${dupes.join(' and ')}. ` +
       `You only sit one variant of each paper.`,
-    )
-  }
-
-  const variants = variantsIn(codes)
-  if (variants.length > 1) {
-    out.push(
-      `Mixed variants (${variants.join(', ')}). Your exam centre's region ` +
-      `decides the variant, so every paper you sit has the same last digit.`,
     )
   }
 
