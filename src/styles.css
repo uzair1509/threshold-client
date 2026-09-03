@@ -973,3 +973,64 @@ h1,h2,h3,.wordmark{
   .coming-soon__msg{ font-size:13.5px }
 }
 
+/* ---------------------------------------------------------------
+   APPEND — O/A level: onboarding choice + Subjects-page toggle.
+   Both built only from existing primitives: the .subject__head card
+   shell (pine-2 / 3px ink / ink shadow) and the --lemon/--ink pair
+   used for a ticked picker row and the active nav link.
+   --------------------------------------------------------------- */
+
+/* Onboarding step 1 — two big option cards. */
+.level-choice{
+  display:grid; gap:16px; grid-template-columns:1fr 1fr; margin-top:6px;
+}
+.level-opt{
+  display:flex; flex-direction:column; gap:4px;
+  background:var(--pine-2); color:var(--chalk);
+  border:3px solid var(--ink); border-radius:6px; box-shadow:6px 6px 0 var(--ink);
+  padding:28px 22px; cursor:pointer; text-align:left;
+  font-family:"Space Grotesk",sans-serif;
+  transition:transform .12s,box-shadow .12s,background .12s,color .12s;
+}
+.level-opt:hover,.level-opt:focus-visible{
+  background:var(--lemon); color:var(--ink);
+  transform:translate(2px,2px); box-shadow:4px 4px 0 var(--ink);
+}
+.level-opt__title{
+  font-family:Archivo,sans-serif; font-weight:800; font-size:26px;
+  letter-spacing:-.02em; line-height:1;
+}
+.level-opt__sub{
+  font-family:"IBM Plex Mono",monospace; font-size:12.5px; letter-spacing:.04em; opacity:.7;
+}
+.level-opt:hover .level-opt__sub,.level-opt:focus-visible .level-opt__sub{ opacity:.85 }
+
+/* Subjects page — persistent segmented control. */
+.level-seg-wrap{ margin-bottom:26px }
+.level-seg-label{
+  font-family:"IBM Plex Mono",monospace; font-weight:500; font-size:12px;
+  letter-spacing:.12em; text-transform:uppercase; opacity:.7; margin:0 0 10px;
+}
+.level-seg{
+  display:flex; width:100%;
+  border:3px solid var(--ink); border-radius:6px; box-shadow:6px 6px 0 var(--ink);
+  overflow:hidden; background:var(--ink);
+}
+.level-seg button{
+  flex:1 1 50%;
+  font-family:Archivo,sans-serif; font-weight:800; font-size:19px; letter-spacing:-.01em;
+  padding:18px 16px; cursor:pointer;
+  background:var(--pine-2); color:var(--chalk);
+  border:0; border-right:3px solid var(--ink);
+  display:flex; align-items:center; justify-content:center; gap:10px;
+  transition:background .12s,color .12s;
+}
+.level-seg button:last-child{ border-right:0 }
+.level-seg button[aria-pressed="true"]{ background:var(--lemon); color:var(--ink) }
+.level-seg button:not([aria-pressed="true"]):hover{ background:#1c6250 }
+.level-seg__tick{ font-size:15px; line-height:0 }
+
+@media(max-width:560px){
+  .level-choice{ grid-template-columns:1fr }
+  .level-seg button{ font-size:16px; padding:15px 10px }
+}

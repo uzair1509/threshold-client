@@ -1,22 +1,28 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents, getSessions, logAttempt } from '../lib/queries'
 import { readGuestPicks, writeGuestPicks } from '../lib/guestPicks'
+import { readLevel, writeLevel, syllabusLevel } from '../lib/level'
 import SubjectPicker from '../components/SubjectPicker'
 
 /**
- * Two-step onboarding.
+ * Three-step onboarding.
  *
- * Step 1 shows every subject at once rather than making the student
- * cycle a dropdown — most people sit three or four subjects and want
- * to tick them in one pass.
+ * Step 1 asks O Level or A Level — it decides which subjects the rest
+ * of onboarding (and the whole app) shows. A device that has already
+ * chosen skips straight to step 2.
  *
- * Step 2 asks for a single mark, because a predictor with no attempts
+ * Step 2 shows every subject for that level at once rather than making
+ * the student cycle a dropdown — most people sit three or four.
+ *
+ * Step 3 asks for a single mark, because a predictor with no attempts
  * is a dead end and the fastest way out of it is one number.
  */
 export default function Welcome({ user }) {
-  const [step, setStep] = useState(1)
+  const [level, setLevel] = useState(() => readLevel())
+  const [step, setStep] = useState(() => (readLevel() ? 2 : 1))
+
   const [syllabuses, setSyllabuses] = useState([])
   const [byCode, setByCode] = useState({})     // syllabusCode -> components[]
   const [picked, setPicked] = useState(() => new Set())
@@ -33,9 +39,9 @@ export default function Welcome({ user }) {
   const navigate = useNavigate()
 
   useEffect(() => {
-    // Step 1 is open to logged-out visitors: syllabuses and sessions read
-    // fine anon, and a guest's picks come from localStorage rather than
-    // user_components (RLS-scoped to auth.uid()).
+    // Steps 1-2 are open to logged-out visitors: syllabuses and sessions
+    // read fine anon, and a guest's picks come from localStorage rather
+    // than user_components (RLS-scoped to auth.uid()).
     Promise.all([
       fetchSyllabuses(),
       user ? getMyComponents() : Promise.resolve(null),
@@ -62,10 +68,22 @@ export default function Welcome({ user }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Onboarding is single-level: only the chosen level's subjects show.
+  const shownSyllabuses = useMemo(
+    () => (level ? syllabuses.filter((s) => syllabusLevel(s) === level) : syllabuses),
+    [syllabuses, level],
+  )
+
   const pickedList = useMemo(() => {
     const all = Object.values(byCode).flat()
     return all.filter((c) => picked.has(String(c.id)))
   }, [byCode, picked])
+
+  function chooseLevel(next) {
+    setLevel(next)
+    writeLevel(next)
+    setStep(2)
+  }
 
   function toggle(id) {
     setPicked((prev) => {
@@ -81,7 +99,7 @@ export default function Welcome({ user }) {
 
     // Guest: stash the picks on this device and send them to sign in.
     // After auth they land back here, picks already folded into the
-    // account (reconcileGuestPicks), ready for step 2.
+    // account (reconcileGuestPicks), ready for step 3.
     if (!user?.id) {
       writeGuestPicks([...picked])
       navigate('/auth', { state: { from: { pathname: '/welcome' } } })
@@ -92,7 +110,7 @@ export default function Welcome({ user }) {
     try {
       await setMyComponents(user.id, [...picked].map(Number))
       setFirstId(String(pickedList[0]?.id ?? ''))
-      setStep(2)
+      setStep(3)
     } catch (e) { setError(e.message) } finally { setBusy(false) }
   }
 
@@ -120,24 +138,53 @@ export default function Welcome({ user }) {
 
   if (loading) return <div className="page"><p className="notice">Loading&hellip;</p></div>
 
+  const heading =
+    step === 1 ? 'Which level are you studying?'
+    : step === 2 ? 'Which papers do you sit?'
+    : 'Now one mark'
+  const lede =
+    step === 1
+      ? 'Pick one to start — it sets which subjects you’ll see. You can switch any time on the Subjects page, and doing both is fine.'
+      : step === 2
+        ? 'Tick the ones you actually sit. Everything else on Threshold is built off this answer.'
+        : 'One paper is enough to start. It gets sharp at four.'
+
   return (
     <div className="page">
       <header className="masthead">
-        <p className="eyebrow">Step {step} of 2</p>
-        <h1>{step === 1 ? 'Which papers do you sit?' : 'Now one mark'}</h1>
-        <p className="lede">
-          {step === 1
-            ? 'Tick the ones you actually sit. Everything else on Threshold is built off this answer.'
-            : 'One paper is enough to start. It gets sharp at four.'}
-        </p>
+        <p className="eyebrow">Step {step} of 3</p>
+        <h1>{heading}</h1>
+        <p className="lede">{lede}</p>
       </header>
 
       {error && <p className="notice notice--error">{error}</p>}
 
       {step === 1 && (
+        <div className="level-choice">
+          <button type="button" className="level-opt" onClick={() => chooseLevel('A')}>
+            <span className="level-opt__title">A Level</span>
+            <span className="level-opt__sub">AS &amp; A Level</span>
+          </button>
+          <button type="button" className="level-opt" onClick={() => chooseLevel('O')}>
+            <span className="level-opt__title">O Level &amp; IGCSE</span>
+            <span className="level-opt__sub">The stage before A Level</span>
+          </button>
+        </div>
+      )}
+
+      {step === 2 && (
         <>
+          {level === 'O' && (
+            <div className="warn">
+              <p>
+                More O-level subjects are on the way — right now only a
+                handful have full boundary data. A-level coverage is complete.
+              </p>
+            </div>
+          )}
+
           <SubjectPicker
-            syllabuses={syllabuses}
+            syllabuses={shownSyllabuses}
             componentsByCode={byCode}
             picked={picked}
             onToggle={toggle}
@@ -150,13 +197,13 @@ export default function Welcome({ user }) {
                 : `${picked.size} paper${picked.size === 1 ? '' : 's'} selected`}
             </p>
             <button className="btn btn--auto" onClick={savePapers} disabled={busy}>
-              {busy ? 'Saving\u2026' : user ? 'Next' : 'Next: sign in to save'}
+              {busy ? 'Saving…' : user ? 'Next' : 'Next: sign in to save'}
             </button>
           </div>
         </>
       )}
 
-      {step === 2 && (
+      {step === 3 && (
         <>
           <div className="controls">
             <label className="field">
@@ -195,7 +242,7 @@ export default function Welcome({ user }) {
               I'll do this later
             </button>
             <button className="btn btn--auto" onClick={saveFirstMark} disabled={busy}>
-              {busy ? 'Saving\u2026' : 'Done'}
+              {busy ? 'Saving…' : 'Done'}
             </button>
           </div>
         </>
@@ -203,4 +250,3 @@ export default function Welcome({ user }) {
     </div>
   )
 }
-
