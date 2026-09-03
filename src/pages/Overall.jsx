@@ -268,7 +268,7 @@ export default function Overall() {
             Pick one of these in{' '}
             <Link className="linkish linkish--inline" to="/subjects">My subjects</Link>.
             The last digit is the variant, and your exam centre's region
-            decides it &mdash; so every paper you sit shares the same one.
+            decides it.
           </p>
         </>
       )}

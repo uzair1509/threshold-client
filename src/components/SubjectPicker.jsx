@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { checkSelection, componentDescription } from '../lib/combinations'
+import { checkSelection, paperLabel } from '../lib/combinations'
 import { CATEGORIES, categoryFor } from '../lib/subjectGroups'
 
 /**
@@ -215,8 +215,9 @@ function SubjectRow({ syl, comps, picked, onToggle, isOpen, onOpenToggle, query,
               <li key={c.id}>
                 <label className={`picker__row ${on ? 'is-on' : ''}`}>
                   <input type="checkbox" checked={on} onChange={() => onToggle(c.id)} />
-                  <span className="picker__code">Paper {c.component_code}</span>
-                  <span className="picker__name">{componentDescription(c)}</span>
+                  <span className="picker__label" title={`${c.syllabus_code}/${c.component_code}`}>
+                    {paperLabel(c.component_code)}
+                  </span>
                   <span className="picker__max">
                     {c.max_raw_mark ? `/${c.max_raw_mark}` : ''}
                   </span>

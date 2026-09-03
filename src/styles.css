@@ -223,6 +223,9 @@ h1,h2,h3,.wordmark{
 .picker__name{font-size:15px;color:#4C5A54;flex:1}
 .picker__row.is-on .picker__name{color:var(--ink)}
 .picker__max{font-family:"IBM Plex Mono",monospace;font-size:13px;opacity:.55}
+/* Subject picker: one label per component row, fills the row so /max
+   sits at the right edge. (Predictor's topic picker keeps code+name.) */
+.picker__label{font-family:"IBM Plex Mono",monospace;font-weight:600;font-size:15px;flex:1}
 
 .picker__actions{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .picker__count{font-family:"IBM Plex Mono",monospace;font-size:14px;opacity:.7;margin:0}

@@ -1,5 +1,4 @@
 ﻿import { sb } from './supabase'
-import { variantOf } from './combinations'
 import { readGuestPicks, clearGuestPicks } from './guestPicks'
 
 // ===============================================================
@@ -264,8 +263,13 @@ export async function syllabusForecast(syllabusCode, componentCodes, weightedMar
 
 /**
  * Every A Level paper combination Cambridge has published thresholds
- * for. Carry-forward rows (which contain a code that isn't a paper)
- * are filtered out client-side by length.
+ * for. Rows with an empty component list are skipped; everything else
+ * is offered as-is.
+ *
+ * No "one zonal variant throughout" filter — that assumption is false.
+ * Over half the published A-level combinations mix variants across
+ * papers (9700 '11, 21, 32, 41, 51', 9709 '31, 41, 87', …), and a
+ * filter keyed on the last digit silently hid all of them.
  */
 export async function getSyllabusCombinations(syllabusCode) {
   const { data, error } = await sb
@@ -279,11 +283,7 @@ export async function getSyllabusCombinations(syllabusCode) {
   for (const r of data ?? []) {
     const codes = (r.components ?? '').replace(/\s/g, '').split(',').filter(Boolean)
     if (codes.length === 0) continue
-    // A real combination uses one zonal variant throughout. Sequential
-    // components (01-09) and no-variant papers (50, 60) carry no variant,
-    // so they don't constrain the check.
-    const variants = new Set(codes.map(variantOf).filter((v) => v != null))
-    if (variants.size <= 1) seen.add(r.components)
+    seen.add(r.components)
   }
   return [...seen].sort()
 }
