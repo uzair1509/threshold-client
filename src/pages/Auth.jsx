@@ -1,7 +1,7 @@
 ﻿import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { signIn, signUp } from '../lib/supabase'
-import { reconcileGuestPicks } from '../lib/queries'
+import { reconcileGuestPicks, reconcileGuestTargets } from '../lib/queries'
 
 const SIGNIN_INTENT = {
   '/predictor': 'log your marks',
@@ -48,13 +48,15 @@ export default function Auth() {
         // a page telling them to check an inbox.
         if (created) {
           await reconcileGuestPicks(created.id).catch((e) => console.warn('[threshold] guest-picks reconcile failed', e))
+          await reconcileGuestTargets(created.id).catch((e) => console.warn('[threshold] guest-targets reconcile failed', e))
           navigate('/welcome')
         } else setSent(true)
       } else {
         const u = await signIn(email.trim(), password)
-        // Fold in any papers ticked while logged out before the
-        // destination page tries to read them.
+        // Fold in any papers ticked or targets set while logged out
+        // before the destination page tries to read them.
         await reconcileGuestPicks(u?.id).catch((e) => console.warn('[threshold] guest-picks reconcile failed', e))
+        await reconcileGuestTargets(u?.id).catch((e) => console.warn('[threshold] guest-targets reconcile failed', e))
         navigate(from ?? '/predictor', { replace: true })
       }
     } catch (e) {

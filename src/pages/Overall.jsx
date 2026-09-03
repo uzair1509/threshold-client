@@ -1,14 +1,16 @@
-﻿import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getMyComponents,
   getMyAttempts,
+  getMyTargets,
+  setMyTarget,
   syllabusForecast,
   getSyllabusCombinations,
 } from '../lib/queries'
 import { checkSelection } from '../lib/combinations'
-
-const GRADE_ORDER = ['a*', 'a', 'b', 'c', 'd', 'e']
+import { readTargets, writeTarget } from '../lib/targets'
+import { GRADE_ORDER, summariseTarget } from '../lib/targetGrade'
 
 /**
  * Syllabus-level view.
@@ -16,25 +18,33 @@ const GRADE_ORDER = ['a*', 'a', 'b', 'c', 'd', 'e']
  * A* is awarded on the WEIGHTED total across every paper, so this is
  * the only place it can honestly appear. Each paper's mean raw mark is
  * scaled by its own weighting (only Paper 3 is ever scaled down) and
- * summed, then checked against every past session's A* line.
+ * summed, then checked against every past session's line.
+ *
+ * A per-subject target grade sits alongside: how far the total is from
+ * that grade's line, or — while papers are still unsat — the mark
+ * needed on each of them to get there. See lib/targetGrade.js.
  */
-export default function Overall() {
+export default function Overall({ user }) {
   const [mine, setMine] = useState([])
   const [attempts, setAttempts] = useState([])
   const [syllabus, setSyllabus] = useState('')
   const [rows, setRows] = useState([])
   const [available, setAvailable] = useState([])
+  const [targets, setTargets] = useState({})
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    // A* has to reflect exam-condition marks only, so this page averages
-    // the raw `attempts` itself (timed rows) rather than reading
+    // The total has to reflect exam-condition marks only, so this page
+    // averages the raw `attempts` itself (timed rows) rather than reading
     // my_component_summary.mean_mark, which blends untimed practice in (C6).
-    Promise.all([getMyComponents(), getMyAttempts()])
-      .then(([cs, att]) => {
+    Promise.all([getMyComponents(), getMyAttempts(), getMyTargets().catch(() => ({}))])
+      .then(([cs, att, tg]) => {
         setMine(cs ?? [])
         setAttempts(att ?? [])
+        // DB targets win; a target set on this device before the row
+        // synced is the fallback.
+        setTargets({ ...readTargets(), ...tg })
         const codes = [...new Set((cs ?? []).map((c) => c.syllabus_code))]
         if (codes.length > 0) setSyllabus(codes[0])
       })
@@ -47,9 +57,20 @@ export default function Overall() {
     [mine],
   )
 
+  const target = targets[syllabus] || ''
+
+  function changeTarget(grade) {
+    const g = grade || ''
+    setTargets((prev) => ({ ...prev, [syllabus]: g }))
+    writeTarget(syllabus, g)
+    if (user?.id) {
+      setMyTarget(user.id, syllabus, g).catch((e) => setError(e.message))
+    }
+  }
+
   // Papers the student sits for the chosen syllabus, with their means.
   // `mean` here is the average of TIMED attempts only — an untimed
-  // practice run is not an exam-condition mark and can't feed the A*
+  // practice run is not an exam-condition mark and can't feed the
   // total (C6).
   const papers = useMemo(() => {
     return mine
@@ -83,6 +104,7 @@ export default function Overall() {
 
   const complete = papers.length > 0 && papers.every((p) => p.attempts > 0)
   const noMark = papers.filter((p) => !(p.attempts > 0))
+  const securedWeighted = papers.reduce((a, p) => a + (p.weighted ?? 0), 0)
   const weightedTotal = complete
     ? Math.round(papers.reduce((a, p) => a + p.weighted, 0))
     : null
@@ -95,13 +117,18 @@ export default function Overall() {
     })
   }, [syllabus])
 
+  // The published lines don't depend on the student's marks, so the
+  // forecast is fetched as soon as the paper set is known — the target
+  // section needs it before every paper is logged.
+  const paperCodesKey = papers.map((p) => p.component_code).join(',')
   useEffect(() => {
-    if (!complete || weightedTotal == null) { setRows([]); return }
+    if (!syllabus || papers.length === 0) { setRows([]); return }
     const codes = papers.map((p) => String(p.component_code))
-    syllabusForecast(syllabus, codes, weightedTotal)
+    syllabusForecast(syllabus, codes, Math.round(securedWeighted))
       .then(setRows)
       .catch((e) => setError(e.message))
-  }, [syllabus, complete, weightedTotal])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [syllabus, paperCodesKey])
 
   // One object per session, grades folded in.
   const sessions = useMemo(() => {
@@ -133,11 +160,12 @@ export default function Overall() {
   const aStarCount = earned.filter((g) => g === 'a*').length
   const aOrBetter = earned.filter((g) => g === 'a*' || g === 'a').length
 
-  // A* lines actually published across these sessions. Some sessions
-  // release a–e but no a*; if NONE carry one, the "A* line" stat and the
-  // drift sentence have nothing to report (and would otherwise render
-  // "Infinity–0" / "moved by -Infinity marks").
   const aStarLines = sessions.map((s) => s.grades['a*']).filter((v) => v != null)
+
+  const targetView = useMemo(
+    () => summariseTarget(papers, sessions, target),
+    [papers, sessions, target],
+  )
 
   if (loading) return <div className="page"><p className="notice">Loading&hellip;</p></div>
 
@@ -148,8 +176,8 @@ export default function Overall() {
           <p className="eyebrow">My grade</p>
           <h1>Pick your subjects first</h1>
           <p className="lede">
-            Your A* depends on every paper together, so Threshold needs to
-            know which ones you sit.
+            Your grade depends on every paper together, so Threshold needs
+            to know which ones you sit.
           </p>
         </header>
         <Link className="btn btn--auto" to="/subjects">Pick my subjects</Link>
@@ -161,11 +189,10 @@ export default function Overall() {
     <div className="page">
       <header className="masthead">
         <p className="eyebrow">My grade</p>
-        <h1>Where your A* actually sits</h1>
+        <h1>Where your grade actually sits</h1>
         <p className="lede">
-          A* comes off your weighted total across the whole subject, never
-          off one paper. Here's your total, against every session on
-          record.
+          Your grade comes off the weighted total across the whole subject,
+          never off one paper. Set a target and Threshold shows you the gap.
         </p>
       </header>
 
@@ -174,6 +201,15 @@ export default function Overall() {
           <span>Subject</span>
           <select value={syllabus} onChange={(e) => setSyllabus(e.target.value)}>
             {syllabuses.map((s) => <option key={s} value={s}>{s}</option>)}
+          </select>
+        </label>
+        <label className="field">
+          <span>Target grade</span>
+          <select value={target} onChange={(e) => changeTarget(e.target.value)}>
+            <option value="">No target</option>
+            {[...GRADE_ORDER].reverse().map((g) => (
+              <option key={g} value={g}>{g.toUpperCase()}</option>
+            ))}
           </select>
         </label>
       </div>
@@ -211,9 +247,9 @@ export default function Overall() {
                   <td>
                     {p.weighting === 1
                       ? '1:1'
-                      : `${p.max_raw_mark}\u2192${p.max_weighted_mark}`}
+                      : `${p.max_raw_mark}→${p.max_weighted_mark}`}
                   </td>
-                  <td>{p.weighted == null ? '\u00b7' : Math.round(p.weighted)}</td>
+                  <td>{p.weighted == null ? '·' : Math.round(p.weighted)}</td>
                 </tr>
               ))}
               {complete && (
@@ -231,12 +267,17 @@ export default function Overall() {
         </div>
       </section>
 
+      {/* ---- target grade ---- */}
+      {targetView.stage !== 'none' && (
+        <TargetSection view={targetView} maxWeighted={maxWeighted} />
+      )}
+
       {!complete && noMark.length > 0 && (
         <p className="notice">
           Paper{noMark.length === 1 ? '' : 's'}{' '}
           {noMark.map((p) => p.component_code).join(', ')}{' '}
-          {noMark.length === 1 ? 'needs' : 'need'} a timed mark. A* is your
-          weighted total across every paper, and only exam-condition marks
+          {noMark.length === 1 ? 'needs' : 'need'} a timed mark. Your grade is
+          the weighted total across every paper, and only exam-condition marks
           count towards it, so there's nothing to check until they all have
           one.{' '}
           <Link className="linkish linkish--inline" to="/predictor">Log a mark</Link>
@@ -250,7 +291,7 @@ export default function Overall() {
             <p>
               No published session matches this exact set of papers
               ({papers.map((p) => p.component_code).join(', ')}), so there is
-              no A* line to check against.
+              no line to check against.
             </p>
             {checkSelection(papers.map((p) => String(p.component_code))).map((w, i) => (
               <p key={i}>{w}</p>
@@ -286,7 +327,7 @@ export default function Overall() {
             {aStarLines.length > 0 && (
               <Stat
                 label="A* line"
-                value={`${Math.min(...aStarLines)}\u2013${Math.max(...aStarLines)}`}
+                value={`${Math.min(...aStarLines)}–${Math.max(...aStarLines)}`}
                 sub="kindest to cruellest"
               />
             )}
@@ -299,7 +340,7 @@ export default function Overall() {
                 <tr>
                   <th scope="col">Session</th>
                   {GRADE_ORDER.map((g) => (
-                    <th key={g} scope="col">{g}</th>
+                    <th key={g} scope="col" className={g === target ? 'is-target-col' : ''}>{g}</th>
                   ))}
                   <th scope="col">You</th>
                 </tr>
@@ -311,9 +352,13 @@ export default function Overall() {
                     {GRADE_ORDER.map((g) => {
                       const v = s.grades[g]
                       const cleared = v != null && weightedTotal >= v
+                      const cls = [
+                        cleared ? 'is-cleared' : '',
+                        g === target ? 'is-target-col' : '',
+                      ].filter(Boolean).join(' ')
                       return (
-                        <td key={g} className={cleared ? 'is-cleared' : ''}>
-                          {v ?? '\u00b7'}
+                        <td key={g} className={cls}>
+                          {v ?? '·'}
                         </td>
                       )
                     })}
@@ -344,13 +389,144 @@ export default function Overall() {
   )
 }
 
-function Stat({ label, value, sub }) {
+function TargetSection({ view, maxWeighted }) {
+  const G = view.grade.toUpperCase()
+
+  return (
+    <section>
+      <h2 className="section-title">
+        Your target &mdash; {G}
+        <span className="section-note">
+          {view.stage === 'progress'
+            ? 'all papers logged'
+            : `${view.remaining.length} paper${view.remaining.length === 1 ? '' : 's'} still to sit`}
+        </span>
+      </h2>
+
+      {view.stage === 'progress' && (
+        <>
+          <div className="stats">
+            <Stat label="Your total" value={view.total} sub={maxWeighted ? `out of ${maxWeighted}` : ''} inkValue />
+            <Stat label={`${G} needs`} value={`~${view.line.typical}`} sub={`avg of the last ${view.line.recent} · ${view.line.min}–${view.line.max} all-time`} inkValue />
+            <Stat
+              label="Gap"
+              value={view.gap >= 0 ? `+${view.gap}` : view.gap}
+              sub={view.gap >= 0 ? 'clear of the typical line' : 'short of the typical line'}
+            />
+            <Stat label={`${G} cleared`} value={`${view.cleared}/${view.sessionsN}`} sub="of the sessions on record" />
+          </div>
+          <p className="footnote">
+            {view.gap >= 0
+              ? `Your ${view.total} clears the typical ${G} line by ${view.gap}, `
+              : `Your ${view.total} is ${-view.gap} short of the typical ${G} line, `}
+            but the toughest {G} on record is {view.line.max}
+            {view.total <= view.line.max
+              ? ` — ${view.line.max - view.total} above you.`
+              : `, below your total.`}{' '}
+            It would have made {G} in {view.cleared} of the {view.sessionsN} sessions on record.
+          </p>
+        </>
+      )}
+
+      {view.stage === 'unreachable' && (
+        <>
+          <div className="warn">
+            <p>
+              <strong>{G} is out of reach from here.</strong> {G} needs about{' '}
+              {view.line.typical}. You have {view.secured} in hand, and even 100% on{' '}
+              {joinPapers(view.remaining)} tops out at {view.ceiling} &mdash; {view.short}{' '}
+              short.
+            </p>
+            {view.best ? (
+              <p>
+                <strong>{view.best.grade.toUpperCase()} is still on</strong> &mdash; it needs
+                ~{view.best.typical}, so {view.best.need} more:{' '}
+                {view.best.pct}% on each of {joinPapers(view.remaining)}.
+              </p>
+            ) : (
+              <p>Nothing above U is reachable from the marks in hand.</p>
+            )}
+          </div>
+          <p className="footnote">
+            &ldquo;Out of reach&rdquo; is the arithmetic, not the exam &mdash; a kinder {G} line
+            (lowest on record: {view.line.min}) could still be reachable. Threshold uses the
+            recent average so the number isn&rsquo;t an underestimate.
+          </p>
+        </>
+      )}
+
+      {view.stage === 'required' && (
+        <>
+          <div className="stats">
+            <Stat label="In hand" value={view.secured} sub="weighted, from your logged papers" inkValue />
+            <Stat label={`${G} needs`} value={`~${view.line.typical}`} sub={`avg of the last ${view.line.recent} · ${view.line.min}–${view.line.max} all-time`} inkValue />
+            <Stat
+              label="Still needed"
+              value={view.alreadyDone ? '0' : view.need}
+              sub={view.alreadyDone ? 'you already have enough' : 'weighted marks, from the rest'}
+            />
+            <Stat label="On each" value={`${view.pct}%`} sub="even split across the rest" />
+          </div>
+
+          {view.alreadyDone ? (
+            <p className="footnote">
+              You&rsquo;ve already banked enough weighted marks for {G} &mdash; {view.secured}{' '}
+              in hand against a typical line of {view.line.typical}. Anything on{' '}
+              {joinPapers(view.remaining)} is headroom.
+            </p>
+          ) : (
+            <>
+              <div className="table-wrap">
+                <table className="thresholds">
+                  <thead>
+                    <tr>
+                      <th scope="col">Paper still to sit</th>
+                      <th scope="col">Out of</th>
+                      <th scope="col">Need</th>
+                      <th scope="col">= that&rsquo;s</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {view.perPaper.map((p) => (
+                      <tr key={p.id}>
+                        <th scope="row">
+                          {p.component_code}
+                          {p.name ? <span className="dim"> {p.name}</span> : null}
+                        </th>
+                        <td>{p.max_raw_mark}</td>
+                        <td>{p.needRaw}</td>
+                        <td>{p.needPct}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p className="footnote">
+                Even split: the same percentage on every paper you&rsquo;ve not sat
+                yet. The {G} line has moved between {view.line.min} and {view.line.max}{' '}
+                across the sessions on record &mdash; hit these and you&rsquo;d have
+                cleared {G} in {view.cleared} of {view.sessionsN}.
+              </p>
+            </>
+          )}
+        </>
+      )}
+    </section>
+  )
+}
+
+function joinPapers(papers) {
+  const codes = papers.map((p) => p.component_code)
+  if (codes.length === 1) return `Paper ${codes[0]}`
+  return `Papers ${codes.slice(0, -1).join(', ')} and ${codes[codes.length - 1]}`
+}
+
+function Stat({ label, value, sub, inkValue }) {
   return (
     <div className="stat">
       <p className="stat__label">{label}</p>
-      <p className="stat__value">{value ?? '\u2014'}</p>
+      <p className={`stat__value ${inkValue ? 'stat__value--ink' : ''}`}>{value ?? '—'}</p>
       <p className="stat__sub">{sub}</p>
     </div>
   )
 }
-

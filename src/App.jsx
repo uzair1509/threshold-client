@@ -8,7 +8,7 @@ import {
   useLocation,
 } from 'react-router-dom'
 import { onAuthChange, getUser, signOut } from './lib/supabase'
-import { reconcileGuestPicks } from './lib/queries'
+import { reconcileGuestPicks, reconcileGuestTargets } from './lib/queries'
 import Boundaries from './pages/Boundaries'
 import Auth from './pages/Auth'
 import Subjects from './pages/Subjects'
@@ -53,6 +53,9 @@ export default function App() {
       if (u) {
         reconcileGuestPicks(u.id).catch((e) =>
           console.warn('[threshold] guest-picks reconcile failed, will retry on next auth event', e),
+        )
+        reconcileGuestTargets(u.id).catch((e) =>
+          console.warn('[threshold] guest-targets reconcile failed, will retry on next auth event', e),
         )
       }
     }
@@ -136,7 +139,7 @@ export default function App() {
               path="/overall"
               element={
                 <RequireAuth user={user} ready={ready}>
-                  <Overall />
+                  <Overall user={user} />
                 </RequireAuth>
               }
             />

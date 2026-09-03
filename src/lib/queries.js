@@ -1,5 +1,6 @@
 ﻿import { sb } from './supabase'
 import { readGuestPicks, clearGuestPicks } from './guestPicks'
+import { readTargets, clearTargets } from './targets'
 
 // ===============================================================
 // AUTH-ERROR RETRY
@@ -153,6 +154,62 @@ export function reconcileGuestPicks(userId) {
     clearGuestPicks()
   })().finally(() => { reconciling = null })
   return reconciling
+}
+
+// ---------------------------------------------------------------
+// TARGET GRADE — one row per (user, syllabus), see user_targets
+// ---------------------------------------------------------------
+
+/** { [syllabusCode]: grade } for the signed-in user. */
+export async function getMyTargets() {
+  const { data, error } = await withAuthRetry(() =>
+    sb.from('user_targets').select('syllabus_code, target_grade'),
+  )
+  if (error) throw error
+  const out = {}
+  for (const r of data ?? []) out[r.syllabus_code] = r.target_grade
+  return out
+}
+
+/** Set the target for one subject, or clear it with a falsy grade. */
+export async function setMyTarget(userId, syllabusCode, grade) {
+  if (!grade) {
+    const { error } = await sb
+      .from('user_targets')
+      .delete()
+      .eq('user_id', userId)
+      .eq('syllabus_code', syllabusCode)
+    if (error) throw error
+    return
+  }
+  const { error } = await sb.from('user_targets').upsert(
+    { user_id: userId, syllabus_code: syllabusCode, target_grade: grade, updated_at: new Date().toISOString() },
+    { onConflict: 'user_id,syllabus_code' },
+  )
+  if (error) throw error
+}
+
+/**
+ * Carry any targets a visitor set before signing in into the account.
+ * Per subject, and only where the account has no target yet — an
+ * existing one is never overwritten. Clears the local copy either way.
+ */
+let reconcilingTargets = null
+export function reconcileGuestTargets(userId) {
+  if (!userId) return Promise.resolve()
+  if (reconcilingTargets) return reconcilingTargets
+  reconcilingTargets = (async () => {
+    const local = readTargets()
+    const codes = Object.keys(local)
+    if (codes.length === 0) return
+
+    const existing = await getMyTargets().catch(() => ({}))
+    for (const code of codes) {
+      if (!existing[code]) await setMyTarget(userId, code, local[code])
+    }
+    clearTargets()
+  })().finally(() => { reconcilingTargets = null })
+  return reconcilingTargets
 }
 
 export async function getMyComponents() {
