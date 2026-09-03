@@ -1034,3 +1034,19 @@ h1,h2,h3,.wordmark{
   .level-choice{ grid-template-columns:1fr }
   .level-seg button{ font-size:16px; padding:15px 10px }
 }
+
+/* ---------------------------------------------------------------
+   APPEND — target grade section on the "My grade" page (Overall.jsx)
+   --------------------------------------------------------------- */
+
+/* Some stat cards carry a factual number, not a headline verdict —
+   drop the lemon so the coral "still needed / gap" numbers stand out. */
+.stat__value--ink{ color:var(--chalk) }
+
+/* dimmed inline paper name in the required-marks table */
+.thresholds .dim{ opacity:.55; font-weight:400 }
+
+/* the target grade's column in the session table */
+.thresholds th.is-target-col{ background:var(--lemon); color:var(--ink) }
+.thresholds td.is-target-col{ box-shadow:inset 3px 0 0 var(--ink), inset -3px 0 0 var(--ink) }
+.thresholds td.is-cleared.is-target-col{ background:#8FC4A9 }
