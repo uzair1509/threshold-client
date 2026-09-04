@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
-import { signIn, signUp } from '../lib/supabase'
+import { signIn, signUp, sb } from '../lib/supabase'
 import { reconcileGuestPicks, reconcileGuestTargets } from '../lib/queries'
 
 const SIGNIN_INTENT = {
@@ -20,6 +20,7 @@ export default function Auth() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [sent, setSent] = useState(false)
+  const [resetSent, setResetSent] = useState(false)
 
   const navigate = useNavigate()
   const location = useLocation()
@@ -59,6 +60,27 @@ export default function Auth() {
         await reconcileGuestTargets(u?.id).catch((e) => console.warn('[threshold] guest-targets reconcile failed', e))
         navigate(from ?? '/predictor', { replace: true })
       }
+    } catch (e) {
+      setError(readable(e.message))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function forgotPassword() {
+    setError(null)
+    setResetSent(false)
+    if (!email.trim()) {
+      setError('Enter your email first.')
+      return
+    }
+    setBusy(true)
+    try {
+      const { error: err } = await sb.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: `${window.location.origin}/reset-password`,
+      })
+      if (err) throw err
+      setResetSent(true)
     } catch (e) {
       setError(readable(e.message))
     } finally {
@@ -132,10 +154,22 @@ export default function Auth() {
           />
         </label>
 
+        {!isUp && (
+          <button
+            className="linkish linkish--inline"
+            onClick={forgotPassword}
+            disabled={busy}
+          >
+            Forgot password?
+          </button>
+        )}
+
         <button className="btn" onClick={submit} disabled={busy}>
           {busy ? 'Working…' : isUp ? 'Create account' : 'Sign in'}
         </button>
       </div>
+
+      {resetSent && <p className="notice">Check your email for a reset link.</p>}
 
       {error && <p className="notice notice--error">{error}</p>}
 
@@ -143,7 +177,7 @@ export default function Auth() {
         {isUp ? 'Already have an account?' : 'No account yet?'}{' '}
         <button
           className="linkish linkish--inline"
-          onClick={() => { setMode(isUp ? 'in' : 'up'); setError(null) }}
+          onClick={() => { setMode(isUp ? 'in' : 'up'); setError(null); setResetSent(false) }}
         >
           {isUp ? 'Sign in' : 'Create one'}
         </button>
