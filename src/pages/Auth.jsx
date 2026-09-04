@@ -43,13 +43,14 @@ export default function Auth() {
     setBusy(true)
     try {
       if (isUp) {
-        const created = await signUp(email.trim(), password, displayName.trim() || null)
-        // With email confirmation off, signUp returns a live session and
-        // the student should land straight in onboarding rather than on
-        // a page telling them to check an inbox.
-        if (created) {
-          await reconcileGuestPicks(created.id).catch((e) => console.warn('[threshold] guest-picks reconcile failed', e))
-          await reconcileGuestTargets(created.id).catch((e) => console.warn('[threshold] guest-targets reconcile failed', e))
+        const { user, session } = await signUp(email.trim(), password, displayName.trim() || null)
+        // Email confirmation is required on this project — signUp() always
+        // returns a user record, but session is null until they click the
+        // emailed link. Check session, not user, or an unconfirmed visitor
+        // gets sent straight to onboarding with no session and dead-ends.
+        if (session) {
+          await reconcileGuestPicks(user.id).catch((e) => console.warn('[threshold] guest-picks reconcile failed', e))
+          await reconcileGuestTargets(user.id).catch((e) => console.warn('[threshold] guest-targets reconcile failed', e))
           navigate('/welcome')
         } else setSent(true)
       } else {

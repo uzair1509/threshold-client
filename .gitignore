@@ -1,5 +1,8 @@
 .env
 
+# Local Supabase CLI link cache (project ref, versions) — not project config
+supabase/.temp
+
 
 # Logs
 logs
