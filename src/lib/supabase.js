@@ -21,6 +21,12 @@ export const sb = createClient(url, anonKey, {
 // Anything user-scoped needs a session, because RLS checks auth.uid().
 // ---------------------------------------------------------------
 
+/**
+ * Returns { user, session } — session is null until the student clicks
+ * the confirmation link (this project requires email confirmation), even
+ * though a user record already exists. Callers must branch on `session`,
+ * not `user`, to know whether signUp actually left them signed in.
+ */
 export async function signUp(email, password, displayName) {
   const { data, error } = await sb.auth.signUp({
     email,
@@ -28,7 +34,7 @@ export async function signUp(email, password, displayName) {
     options: { data: { display_name: displayName } },
   })
   if (error) throw error
-  return data.user
+  return { user: data.user, session: data.session }
 }
 
 export async function signIn(email, password) {
