@@ -11,6 +11,7 @@ import {
 import { checkSelection } from '../lib/combinations'
 import { readTargets, writeTarget } from '../lib/targets'
 import { GRADE_ORDER, summariseTarget } from '../lib/targetGrade'
+import { friendlyError } from '../lib/errors'
 
 /**
  * Syllabus-level view.
@@ -48,7 +49,7 @@ export default function Overall({ user }) {
         const codes = [...new Set((cs ?? []).map((c) => c.syllabus_code))]
         if (codes.length > 0) setSyllabus(codes[0])
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(friendlyError(e, "Couldn't load your grade. Try again.")))
       .finally(() => setLoading(false))
   }, [])
 
@@ -64,7 +65,7 @@ export default function Overall({ user }) {
     setTargets((prev) => ({ ...prev, [syllabus]: g }))
     writeTarget(syllabus, g)
     if (user?.id) {
-      setMyTarget(user.id, syllabus, g).catch((e) => setError(e.message))
+      setMyTarget(user.id, syllabus, g).catch((e) => setError(friendlyError(e, "Couldn't save your target. Try again.")))
     }
   }
 
@@ -126,7 +127,7 @@ export default function Overall({ user }) {
     const codes = papers.map((p) => String(p.component_code))
     syllabusForecast(syllabus, codes, Math.round(securedWeighted))
       .then(setRows)
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(friendlyError(e, "Couldn't load your forecast. Try again.")))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [syllabus, paperCodesKey])
 

@@ -7,6 +7,7 @@ import {
 } from '../lib/adapters'
 import ThresholdLadder from '../components/ThresholdLadder'
 import { componentDescription } from '../lib/combinations'
+import { friendlyError } from '../lib/errors'
 
 export default function Boundaries() {
   const [syllabuses, setSyllabuses] = useState([])
@@ -21,14 +22,14 @@ export default function Boundaries() {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    fetchSyllabuses().then(setSyllabuses).catch((e) => setError(e.message))
+    fetchSyllabuses().then(setSyllabuses).catch((e) => setError(friendlyError(e, "Couldn't load subjects. Try again.")))
   }, [])
 
   useEffect(() => {
     setComponentId('')
     setSessions([])
     if (!syllabus) return setComponents([])
-    fetchComponents(syllabus).then(setComponents).catch((e) => setError(e.message))
+    fetchComponents(syllabus).then(setComponents).catch((e) => setError(friendlyError(e, "Couldn't load papers. Try again.")))
   }, [syllabus])
 
   useEffect(() => {
@@ -37,7 +38,7 @@ export default function Boundaries() {
     setError(null)
     fetchComponentThresholds(componentId)
       .then(setSessions)
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(friendlyError(e, "Couldn't load boundary history. Try again.")))
       .finally(() => setLoading(false))
   }, [componentId])
 

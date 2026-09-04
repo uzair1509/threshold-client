@@ -62,7 +62,7 @@ export default function Auth() {
         navigate(from ?? '/predictor', { replace: true })
       }
     } catch (e) {
-      setError(readable(e.message))
+      setError(readable(e))
     } finally {
       setBusy(false)
     }
@@ -207,12 +207,13 @@ export default function Auth() {
 }
 
 /** Supabase error strings are for developers. These are for students. */
-function readable(msg = '') {
-  const m = msg.toLowerCase()
+function readable(e) {
+  console.error(e)
+  const m = String(e?.message ?? '').toLowerCase()
   if (m.includes('invalid login')) return 'That combination doesn’t work. Try again.'
   if (m.includes('already registered')) return 'You already have an account. Sign in instead.'
   if (m.includes('rate limit')) return 'Too many attempts. Give it a minute.'
   if (m.includes('password')) return 'Passwords need 8 characters or more.'
-  return msg
+  return 'Something went wrong. Try again.'
 }
 

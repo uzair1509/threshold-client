@@ -6,6 +6,7 @@ import { readGuestPicks, writeGuestPicks } from '../lib/guestPicks'
 import { readLevel, writeLevel, syllabusLevel } from '../lib/level'
 import SubjectPicker from '../components/SubjectPicker'
 import LevelToggle from '../components/LevelToggle'
+import { friendlyError } from '../lib/errors'
 
 /**
  * The standalone My-subjects page. Same picker as onboarding step 2
@@ -51,7 +52,7 @@ export default function Subjects({ user }) {
         )
         if (live) setByCode(Object.fromEntries(entries))
       })
-      .catch((e) => live && setError(e.message))
+      .catch((e) => live && setError(friendlyError(e, "Couldn't load your subjects. Try again.")))
       .finally(() => live && setLoading(false))
     return () => { live = false }
     // Mount-only: signing in while on this page is handled by a reload,
@@ -113,7 +114,7 @@ export default function Subjects({ user }) {
       await setMyComponents(user.id, all.map(Number))
       setSaved(true)
     } catch (e) {
-      setError(e.message)
+      setError(friendlyError(e, "Couldn't save your subjects. Try again."))
     } finally {
       setSaving(false)
     }

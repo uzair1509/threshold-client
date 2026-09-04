@@ -9,6 +9,7 @@ import {
   getMyZone,
   setMyZone,
 } from '../lib/queries'
+import { friendlyError } from '../lib/errors'
 
 const ZONES = ['1', '2', '3', '4', '5', '6', 'UK']
 const SITTING_LABEL = { am: 'Morning', pm: 'Afternoon', ev: 'Evening' }
@@ -40,7 +41,7 @@ export default function Timetable({ user }) {
         setTables(tts ?? [])
         if (z) setZone(z)
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(friendlyError(e, "Couldn't load your exam dates. Try again.")))
       .finally(() => setLoading(false))
   }, [])
 
@@ -61,7 +62,7 @@ export default function Timetable({ user }) {
 
   useEffect(() => {
     if (!timetableId) return setExams([])
-    getExamDates(Number(timetableId)).then(setExams).catch((e) => setError(e.message))
+    getExamDates(Number(timetableId)).then(setExams).catch((e) => setError(friendlyError(e, "Couldn't load your exam dates. Try again.")))
   }, [timetableId])
 
   async function chooseZone(z) {
@@ -70,7 +71,7 @@ export default function Timetable({ user }) {
     try {
       await setMyZone(z)
     } catch (e) {
-      setError(e.message)
+      setError(friendlyError(e, "Couldn't save your zone. Try again."))
     } finally {
       setSaving(false)
     }

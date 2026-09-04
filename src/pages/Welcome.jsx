@@ -5,6 +5,7 @@ import { getMyComponents, setMyComponents, getSessions, logAttempt } from '../li
 import { readGuestPicks, writeGuestPicks } from '../lib/guestPicks'
 import { readLevel, writeLevel, syllabusLevel } from '../lib/level'
 import SubjectPicker from '../components/SubjectPicker'
+import { friendlyError } from '../lib/errors'
 
 /**
  * Three-step onboarding.
@@ -62,7 +63,7 @@ export default function Welcome({ user }) {
         )
         setByCode(Object.fromEntries(entries))
       })
-      .catch((e) => setError(e.message))
+      .catch((e) => setError(friendlyError(e, "Couldn't load subjects. Try again.")))
       .finally(() => setLoading(false))
     // Mount-only; signing in mid-onboarding routes back through here fresh.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -111,7 +112,7 @@ export default function Welcome({ user }) {
       await setMyComponents(user.id, [...picked].map(Number))
       setFirstId(String(pickedList[0]?.id ?? ''))
       setStep(3)
-    } catch (e) { setError(e.message) } finally { setBusy(false) }
+    } catch (e) { setError(friendlyError(e, "Couldn't save your subjects. Try again.")) } finally { setBusy(false) }
   }
 
   async function saveFirstMark() {
@@ -133,7 +134,7 @@ export default function Welcome({ user }) {
         timed: true,
       })
       navigate('/predictor')
-    } catch (e) { setError(e.message) } finally { setBusy(false) }
+    } catch (e) { setError(friendlyError(e, "Couldn't save your mark. Try again.")) } finally { setBusy(false) }
   }
 
   if (loading) return <div className="page"><p className="notice">Loading&hellip;</p></div>
