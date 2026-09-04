@@ -11,6 +11,7 @@ import {
 } from '../lib/queries'
 import { componentDescription } from '../lib/combinations'
 import { summarisePrediction, timedMean } from '../lib/predictor'
+import { friendlyError } from '../lib/errors'
 
 export default function Predictor({ user }) {
   const [mine, setMine] = useState([])
@@ -44,7 +45,7 @@ export default function Predictor({ user }) {
         setSessions(ss ?? [])
         if ((cs ?? []).length > 0) setComponentId(String(cs[0].id))
       })
-      .catch((e) => live && setError(e.message))
+      .catch((e) => live && setError(friendlyError(e, "Couldn't load your papers. Try again.")))
       .finally(() => live && setLoading(false))
     return () => { live = false }
   }, [])
@@ -77,7 +78,7 @@ export default function Predictor({ user }) {
       const mean = timedMean(att)
       setBoundaries(mean == null ? [] : await gradeForMark(Number(id), Math.round(mean)))
     } catch (e) {
-      setError(e.message)
+      setError(friendlyError(e, "Couldn't load your marks. Try again."))
     }
   }
 
@@ -118,7 +119,7 @@ export default function Predictor({ user }) {
       setLosses({})
       await refresh(componentId)
     } catch (e) {
-      setError(e.message)
+      setError(friendlyError(e, "Couldn't save your mark. Try again."))
     } finally {
       setSaving(false)
     }
@@ -130,7 +131,7 @@ export default function Predictor({ user }) {
       await deleteAttempt(id)
       await refresh(componentId)
     } catch (e) {
-      setError(e.message)
+      setError(friendlyError(e, "Couldn't delete that attempt. Try again."))
     }
   }
 

@@ -53,7 +53,7 @@ export default function ResetPassword() {
       setDone(true)
       setTimeout(() => navigate('/auth', { replace: true }), 1600)
     } catch (e) {
-      setError(readable(e.message))
+      setError(readable(e))
     } finally {
       setBusy(false)
     }
@@ -140,11 +140,12 @@ export default function ResetPassword() {
 }
 
 /** Supabase error strings are for developers. These are for students. */
-function readable(msg = '') {
-  const m = msg.toLowerCase()
+function readable(e) {
+  console.error(e)
+  const m = String(e?.message ?? '').toLowerCase()
   if (m.includes('password')) return 'Passwords need 8 characters or more.'
   if (m.includes('session') || m.includes('token') || m.includes('expired')) {
     return 'Your reset link has expired. Request a new one from the sign-in page.'
   }
-  return msg
+  return 'Something went wrong. Try again.'
 }
