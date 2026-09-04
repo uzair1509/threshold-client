@@ -69,23 +69,44 @@ export default function Auth() {
 
   async function forgotPassword() {
     setError(null)
-    setResetSent(false)
     if (!email.trim()) {
       setError('Enter your email first.')
       return
     }
     setBusy(true)
     try {
-      const { error: err } = await sb.auth.resetPasswordForEmail(email.trim(), {
+      await sb.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/reset-password`,
       })
-      if (err) throw err
-      setResetSent(true)
     } catch (e) {
-      setError(readable(e.message))
+      // Never let a failure here (rate limit, network, whatever) leak
+      // whether this address has an account — same confirmation either
+      // way. Log for debugging only.
+      console.warn('[threshold] reset-password request failed', e)
     } finally {
       setBusy(false)
     }
+    // resetPasswordForEmail succeeds identically for an unknown address,
+    // by design — showing anything else would let an attacker enumerate
+    // accounts by trying emails here.
+    setResetSent(true)
+  }
+
+  if (resetSent) {
+    return (
+      <div className="page page--narrow">
+        <header className="masthead">
+          <p className="eyebrow">Welcome back</p>
+          <h1>Reset your password</h1>
+        </header>
+        <p className="notice notice--error">
+          If an account exists for this email, we&rsquo;ve sent a reset link.
+        </p>
+        <button className="btn btn--ghost" onClick={() => setResetSent(false)}>
+          Back to sign in
+        </button>
+      </div>
+    )
   }
 
   if (sent) {
@@ -169,15 +190,13 @@ export default function Auth() {
         </button>
       </div>
 
-      {resetSent && <p className="notice">Check your email for a reset link.</p>}
-
       {error && <p className="notice notice--error">{error}</p>}
 
       <p className="notice">
         {isUp ? 'Already have an account?' : 'No account yet?'}{' '}
         <button
           className="linkish linkish--inline"
-          onClick={() => { setMode(isUp ? 'in' : 'up'); setError(null); setResetSent(false) }}
+          onClick={() => { setMode(isUp ? 'in' : 'up'); setError(null) }}
         >
           {isUp ? 'Sign in' : 'Create one'}
         </button>

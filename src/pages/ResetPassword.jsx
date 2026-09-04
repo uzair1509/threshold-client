@@ -47,9 +47,11 @@ export default function ResetPassword() {
     try {
       const { error: err } = await sb.auth.updateUser({ password })
       if (err) throw err
+      // The recovery link logged the student in just to allow the change;
+      // sign that session back out so they land on a clean sign-in form.
+      await sb.auth.signOut()
       setDone(true)
-      // Already authenticated by the reset link itself, so skip sign-in.
-      setTimeout(() => navigate('/predictor', { replace: true }), 1600)
+      setTimeout(() => navigate('/auth', { replace: true }), 1600)
     } catch (e) {
       setError(readable(e.message))
     } finally {
@@ -90,7 +92,7 @@ export default function ResetPassword() {
       <div className="page page--narrow">
         <header className="masthead">
           <h1>Password updated</h1>
-          <p className="lede">Taking you in&hellip;</p>
+          <p className="lede">Taking you to sign in&hellip;</p>
         </header>
       </div>
     )
