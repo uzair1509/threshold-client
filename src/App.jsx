@@ -11,6 +11,7 @@ import { onAuthChange, getUser, signOut } from './lib/supabase'
 import { reconcileGuestPicks, reconcileGuestTargets } from './lib/queries'
 import Boundaries from './pages/Boundaries'
 import Auth from './pages/Auth'
+import ResetPassword from './pages/ResetPassword'
 import Subjects from './pages/Subjects'
 import Predictor from './pages/Predictor'
 import Overall from './pages/Overall'
@@ -115,6 +116,7 @@ export default function App() {
             <Route path="/" element={<Home user={user} />} />
             <Route path="/boundaries" element={<Boundaries />} />
             <Route path="/auth" element={<Auth />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
             {/* Onboarding step 1 is open to logged-out visitors — picks are
                 held locally and reconciled on sign-in (see Subjects/Welcome). */}
             <Route path="/subjects" element={<Subjects user={user} />} />
