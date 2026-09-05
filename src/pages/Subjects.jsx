@@ -7,6 +7,7 @@ import { readLevel, writeLevel, syllabusLevel } from '../lib/level'
 import SubjectPicker from '../components/SubjectPicker'
 import LevelToggle from '../components/LevelToggle'
 import { friendlyError } from '../lib/errors'
+import { trackEvent } from '../lib/analytics'
 
 /**
  * The standalone My-subjects page. Same picker as onboarding step 2
@@ -99,6 +100,14 @@ export default function Subjects({ user }) {
     // level's edits union the other level's untouched picks. Never filter
     // it down to the visible level or the hidden one gets wiped.
     const all = [...picked]
+
+    const syllabusCodes = new Set(
+      Object.values(byCode)
+        .flat()
+        .filter((c) => picked.has(String(c.id)))
+        .map((c) => c.syllabus_code),
+    )
+    for (const syllabus_code of syllabusCodes) trackEvent('syllabus_selected', { syllabus_code })
 
     if (!user?.id) {
       // Guest: keep the picks on this device. They move into the account
