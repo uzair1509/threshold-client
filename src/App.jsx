@@ -9,6 +9,7 @@ import {
 } from 'react-router-dom'
 import { onAuthChange, getUser, signOut } from './lib/supabase'
 import { reconcileGuestPicks, reconcileGuestTargets } from './lib/queries'
+import { captureUtm, trackEvent } from './lib/analytics'
 import Boundaries from './pages/Boundaries'
 import Auth from './pages/Auth'
 import ResetPassword from './pages/ResetPassword'
@@ -19,6 +20,15 @@ import Welcome from './pages/Welcome'
 import Home from './pages/Home'
 import Timetable from './pages/Timetable'
 import './styles.css'
+
+/** Fires page_view on the initial load and every client-side route change. */
+function PageViewTracker() {
+  const location = useLocation()
+  useEffect(() => {
+    trackEvent('page_view', { path: location.pathname })
+  }, [location.pathname])
+  return null
+}
 
 function Placeholder({ title, body }) {
   return (
@@ -43,6 +53,10 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+
+  useEffect(() => {
+    captureUtm()
+  }, [])
 
   useEffect(() => {
     // A visitor who ticked papers on /welcome or /subjects while logged
@@ -76,6 +90,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <PageViewTracker />
       <div className="shell">
         <nav className="nav">
           <NavLink to="/" end className="wordmark" onClick={() => setMenuOpen(false)}>

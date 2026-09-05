@@ -6,6 +6,7 @@ import { readGuestPicks, writeGuestPicks } from '../lib/guestPicks'
 import { readLevel, writeLevel, syllabusLevel } from '../lib/level'
 import SubjectPicker from '../components/SubjectPicker'
 import { friendlyError } from '../lib/errors'
+import { trackEvent } from '../lib/analytics'
 
 /**
  * Three-step onboarding.
@@ -97,6 +98,9 @@ export default function Welcome({ user }) {
 
   async function savePapers() {
     if (picked.size === 0) { setError('Pick at least one paper.'); return }
+
+    const syllabusCodes = new Set(pickedList.map((c) => c.syllabus_code))
+    for (const syllabus_code of syllabusCodes) trackEvent('syllabus_selected', { syllabus_code })
 
     // Guest: stash the picks on this device and send them to sign in.
     // After auth they land back here, picks already folded into the

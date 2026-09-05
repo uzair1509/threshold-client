@@ -2,6 +2,7 @@
 import { useNavigate, useLocation } from 'react-router-dom'
 import { signIn, signUp, sb } from '../lib/supabase'
 import { reconcileGuestPicks, reconcileGuestTargets } from '../lib/queries'
+import { trackEvent } from '../lib/analytics'
 
 const SIGNIN_INTENT = {
   '/predictor': 'log your marks',
@@ -43,11 +44,13 @@ export default function Auth() {
     setBusy(true)
     try {
       if (isUp) {
+        trackEvent('signup_started')
         const { user, session } = await signUp(email.trim(), password, displayName.trim() || null)
         // Email confirmation is required on this project — signUp() always
         // returns a user record, but session is null until they click the
         // emailed link. Check session, not user, or an unconfirmed visitor
         // gets sent straight to onboarding with no session and dead-ends.
+        trackEvent('signup_completed', { confirmed: !!session })
         if (session) {
           await reconcileGuestPicks(user.id).catch((e) => console.warn('[threshold] guest-picks reconcile failed', e))
           await reconcileGuestTargets(user.id).catch((e) => console.warn('[threshold] guest-targets reconcile failed', e))
