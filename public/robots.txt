@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /auth
+Disallow: /reset-password
+Disallow: /welcome
+Disallow: /predictor
+Disallow: /timetable
+Disallow: /overall
+
+Sitemap: https://usethreshold.vercel.app/sitemap.xml

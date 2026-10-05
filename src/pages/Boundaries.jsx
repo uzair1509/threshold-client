@@ -1,4 +1,5 @@
 ﻿import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import {
   fetchSyllabuses,
   fetchComponents,
@@ -14,7 +15,9 @@ export default function Boundaries() {
   const [components, setComponents] = useState([])
   const [sessions, setSessions] = useState([])
 
-  const [syllabus, setSyllabus] = useState('')
+  const { code: urlCode } = useParams()
+  const navigate = useNavigate()
+  const [syllabus, setSyllabus] = useState(urlCode ?? '')
   const [componentId, setComponentId] = useState('')
   const [mark, setMark] = useState('')
 
@@ -61,7 +64,10 @@ export default function Boundaries() {
       <div className="controls">
         <label className="field">
           <span>Subject</span>
-          <select value={syllabus} onChange={(e) => setSyllabus(e.target.value)}>
+          <select value={syllabus} onChange={(e) => {
+              setSyllabus(e.target.value)
+              navigate(e.target.value ? `/boundaries/${e.target.value}` : '/boundaries', { replace: true })
+            }}>
             <option value="">Choose a subject</option>
             {syllabuses.map((s) => (
               <option key={s.code} value={s.code}>
