@@ -129,7 +129,7 @@ export default function App() {
         <main>
           <Routes>
             <Route path="/" element={<Home user={user} />} />
-            <Route path="/boundaries" element={<Boundaries />} />
+            <Route path="/boundaries/:code?" element={<Boundaries />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/reset-password" element={<ResetPassword />} />
             {/* Onboarding step 1 is open to logged-out visitors — picks are
