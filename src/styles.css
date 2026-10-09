@@ -936,44 +936,6 @@ h1,h2,h3,.wordmark{
 }
 
 /* ---------------------------------------------------------------
-   APPEND — homepage "coming soon" announcement strip.
-   Inline band under the nav, above the hero. Collapses via the
-   grid-rows 0fr↔1fr trick so the entrance and the dismissal share
-   one transition. Yellow/ink to match the .warn banners.
-   --------------------------------------------------------------- */
-.coming-soon{
-  display:grid;
-  grid-template-rows:0fr;
-  opacity:0;
-  transition:grid-template-rows .34s ease, opacity .26s ease;
-}
-.coming-soon.is-open{ grid-template-rows:1fr; opacity:1 }
-.coming-soon__inner{ overflow:hidden; min-height:0 }
-.coming-soon__bar{
-  display:flex; align-items:center; gap:16px;
-  padding:11px 22px;
-  background:var(--lemon); color:var(--ink);
-  border-bottom:3px solid var(--ink);
-}
-.coming-soon__msg{
-  margin:0;
-  font-size:15px; line-height:1.4;
-}
-.coming-soon__x{
-  margin-left:auto; flex:none;
-  display:grid; place-items:center;
-  width:26px; height:26px; padding:0;
-  background:transparent; color:var(--ink);
-  border:2px solid var(--ink); border-radius:4px;
-  cursor:pointer; transition:background .12s;
-}
-.coming-soon__x:hover{ background:rgba(8,32,26,.14) }
-@media(max-width:520px){
-  .coming-soon__bar{ padding:10px 16px; gap:12px }
-  .coming-soon__msg{ font-size:13.5px }
-}
-
-/* ---------------------------------------------------------------
    APPEND — O/A level: onboarding choice + Subjects-page toggle.
    Both built only from existing primitives: the .subject__head card
    shell (pine-2 / 3px ink / ink shadow) and the --lemon/--ink pair

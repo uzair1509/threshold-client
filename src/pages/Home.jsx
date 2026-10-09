@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import ComingSoonBanner from '../components/ComingSoonBanner'
 
 /**
  * Landing page.
@@ -11,7 +10,6 @@ import ComingSoonBanner from '../components/ComingSoonBanner'
 export default function Home({ user }) {
   return (
     <div className="home">
-      <ComingSoonBanner />
       <header className="hero">
         <div className="hero__in">
           <h1>
