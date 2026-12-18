@@ -36,28 +36,48 @@ async function withAuthRetry(build) {
   return build()
 }
 
+/**
+ * Every row of a query, not just PostgREST's first page.
+ *
+ * A bare select() is capped at 1000 rows server-side with no error. That
+ * silently truncated reads on tables that have outgrown it (components
+ * is at 1600+, syllabus_thresholds at 1500+ per syllabus), so anything
+ * that can approach the cap must page. `build` returns a FRESH query with
+ * a stable, unique ORDER BY already applied; each page is auth-retried.
+ */
+const PAGE = 1000
+async function selectAll(build) {
+  const rows = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await withAuthRetry(() => build().range(from, from + PAGE - 1))
+    if (error) throw error
+    rows.push(...(data ?? []))
+    if ((data ?? []).length < PAGE) return rows
+  }
+}
+
 // ===============================================================
 // REFERENCE DATA — readable without a session
 // ===============================================================
 
 /**
- * Only syllabuses that actually have components seeded.
- * The reference table holds 38 codes but the scraper has loaded
- * five, so listing all 38 sends most visitors to an empty paper
- * list on their first click.
+ * Only syllabuses that actually have components seeded, so listing them
+ * never sends a visitor to an empty paper list.
+ *
+ * Reads from `syllabuses` with an inner-joined components embed (one
+ * request, ~210 rows). It used to scan every row of `components` and
+ * de-duplicate client-side; that table passed 1000 rows, the cap cut the
+ * scan off, and 79 of 212 syllabuses (most of IGCSE) silently vanished
+ * from the picker.
  */
 export async function getSyllabuses() {
-  const { data, error } = await withAuthRetry(() =>
-    sb.from('components').select('syllabuses!inner ( code, title, level )'),
+  const data = await selectAll(() =>
+    sb
+      .from('syllabuses')
+      .select('code, title, level, components!inner ( id )')
+      .order('code'),
   )
-  if (error) throw error
-
-  const seen = new Map()
-  for (const r of data) {
-    const s = r.syllabuses
-    if (s && !seen.has(s.code)) seen.set(s.code, s)
-  }
-  return [...seen.values()].sort((a, b) => a.code.localeCompare(b.code))
+  return data.map(({ code, title, level }) => ({ code, title, level }))
 }
 
 export async function getComponents(syllabusCode) {
@@ -87,15 +107,17 @@ export async function getSessions() {
 
 /** Full boundary history for one component — powers the scale graphic. */
 export async function getBoundaryHistory(componentId) {
-  const { data, error } = await sb
-    .from('component_thresholds')
-    .select('grade, raw_mark, exam_sessions!inner ( id, series, year )')
-    .eq('component_id', componentId)
-    .order('year', { foreignTable: 'exam_sessions', ascending: false })
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('component_thresholds')
+      .select('grade, raw_mark, exam_sessions!inner ( id, series, year )')
+      .eq('component_id', componentId)
+      .order('year', { foreignTable: 'exam_sessions', ascending: false }),
+  )
   if (error) throw error
 
   const bySession = new Map()
-  for (const r of data) {
+  for (const r of data ?? []) {
     const s = r.exam_sessions
     if (!bySession.has(s.id)) {
       bySession.set(s.id, { sessionId: s.id, series: s.series, year: s.year, grades: {} })
@@ -109,19 +131,43 @@ export async function getBoundaryHistory(componentId) {
 // USER DATA — requires a session; RLS scopes every row to auth.uid()
 // ===============================================================
 
-/** Replace the user's whole subject selection in one go. */
+/**
+ * Replace the user's whole subject selection.
+ *
+ * Adds the new picks BEFORE removing the dropped ones. The old order
+ * (delete everything, then insert) meant a failed insert -- a dropped
+ * connection, a rejected token -- left the student with no subjects at
+ * all. Now a failure at either step leaves the previous selection intact
+ * (or a superset of it), never an empty one.
+ */
 export async function setMyComponents(userId, componentIds) {
-  const del = await sb.from('user_components').delete().eq('user_id', userId)
-  if (del.error) throw del.error
+  const want = [...new Set(componentIds.map(Number))]
 
-  if (componentIds.length === 0) return []
+  const current = await selectAll(() =>
+    sb.from('user_components').select('component_id').eq('user_id', userId).order('component_id'),
+  )
+  const have = new Set(current.map((r) => r.component_id))
 
-  const { data, error } = await sb
-    .from('user_components')
-    .insert(componentIds.map((id) => ({ user_id: userId, component_id: id })))
-    .select()
-  if (error) throw error
-  return data
+  const toAdd = want.filter((id) => !have.has(id))
+  if (toAdd.length > 0) {
+    const { error } = await sb
+      .from('user_components')
+      .insert(toAdd.map((id) => ({ user_id: userId, component_id: id })))
+    if (error) throw error
+  }
+
+  const wanted = new Set(want)
+  const toRemove = [...have].filter((id) => !wanted.has(id))
+  if (toRemove.length > 0) {
+    const { error } = await sb
+      .from('user_components')
+      .delete()
+      .eq('user_id', userId)
+      .in('component_id', toRemove)
+    if (error) throw error
+  }
+
+  return want.map((id) => ({ user_id: userId, component_id: id }))
 }
 
 /**
@@ -149,7 +195,17 @@ export function reconcileGuestPicks(userId) {
     if (existing.error) throw existing.error
 
     if ((existing.data ?? []).length === 0) {
-      await setMyComponents(userId, pending)
+      try {
+        await setMyComponents(userId, pending)
+      } catch (e) {
+        // Keep the local picks (clearGuestPicks is NOT reached) so the
+        // next auth event retries, and give the caller something it can
+        // show a student rather than a raw PostgREST error.
+        const err = new Error("Couldn't save the subjects you picked before signing in.")
+        err.cause = e
+        err.code = 'GUEST_PICKS_NOT_SAVED'
+        throw err
+      }
     }
     clearGuestPicks()
   })().finally(() => { reconciling = null })
@@ -262,16 +318,15 @@ export async function logAttempt({ userId, componentId, sessionId, rawMark, time
 }
 
 export async function getMyAttempts(componentId) {
-  const { data, error } = await withAuthRetry(() => {
+  return selectAll(() => {
     let q = sb
       .from('attempts')
       .select('id, component_id, session_id, raw_mark, timed, taken_at, exam_sessions ( series, year )')
       .order('taken_at', { ascending: false })
+      .order('id')
     if (componentId) q = q.eq('component_id', componentId)
     return q
   })
-  if (error) throw error
-  return data
 }
 
 export async function deleteAttempt(attemptId) {
@@ -287,10 +342,12 @@ export async function deleteAttempt(attemptId) {
 // ===============================================================
 
 export async function gradeForMark(componentId, rawMark) {
-  const { data, error } = await sb.rpc('grade_for_mark', {
-    p_component_id: componentId,
-    p_raw_mark: rawMark,
-  })
+  const { data, error } = await withAuthRetry(() =>
+    sb.rpc('grade_for_mark', {
+      p_component_id: componentId,
+      p_raw_mark: rawMark,
+    }),
+  )
   if (error) throw error
   return data // [{ session_id, series, year, grade, margin }]
 }// ===============================================================
@@ -309,11 +366,13 @@ export async function gradeForMark(componentId, rawMark) {
  *       grade, threshold, margin }]
  */
 export async function syllabusForecast(syllabusCode, componentCodes, weightedMark) {
-  const { data, error } = await sb.rpc('syllabus_forecast', {
-    p_syllabus_code: syllabusCode,
-    p_component_codes: componentCodes,
-    p_weighted_mark: weightedMark,
-  })
+  const { data, error } = await withAuthRetry(() =>
+    sb.rpc('syllabus_forecast', {
+      p_syllabus_code: syllabusCode,
+      p_component_codes: componentCodes,
+      p_weighted_mark: weightedMark,
+    }),
+  )
   if (error) throw error
   return data
 }
@@ -329,15 +388,23 @@ export async function syllabusForecast(syllabusCode, componentCodes, weightedMar
  * filter keyed on the last digit silently hid all of them.
  */
 export async function getSyllabusCombinations(syllabusCode) {
-  const { data, error } = await sb
-    .from('syllabus_thresholds')
-    .select('components')
-    .eq('syllabus_code', syllabusCode)
-    .eq('level', 'A')
-  if (error) throw error
+  // One row per (session, combination, grade): 9700 alone has ~1500 across
+  // both levels, past the 1000-row cap, so this must page or combinations
+  // that only appear late in the result vanish from the picker.
+  const data = await selectAll(() =>
+    sb
+      .from('syllabus_thresholds')
+      .select('components')
+      .eq('syllabus_code', syllabusCode)
+      .eq('level', 'A')
+      .order('session_id')
+      .order('components')
+      .order('grade')
+      .order('option_code'),
+  )
 
   const seen = new Set()
-  for (const r of data ?? []) {
+  for (const r of data) {
     const codes = (r.components ?? '').replace(/\s/g, '').split(',').filter(Boolean)
     if (codes.length === 0) continue
     seen.add(r.components)
@@ -353,11 +420,13 @@ export async function getSyllabusCombinations(syllabusCode) {
  * every paper made the breakdown wrong.
  */
 export async function getTopicsForComponent(syllabusCode, paperNumber) {
-  const { data, error } = await sb
-    .from('topic_components')
-    .select('topics ( id, name, syllabus_ref )')
-    .eq('syllabus_code', syllabusCode)
-    .eq('paper_number', paperNumber)
+  const { data, error } = await withAuthRetry(() =>
+    sb
+      .from('topic_components')
+      .select('topics ( id, name, syllabus_ref )')
+      .eq('syllabus_code', syllabusCode)
+      .eq('paper_number', paperNumber),
+  )
   if (error) throw error
 
   return (data ?? [])
@@ -390,7 +459,9 @@ export async function getTimetables() {
 
 /** Dated exams for one timetable, oldest first. */
 export async function getExamDates(timetableId) {
-  const { data, error } = await withAuthRetry(() =>
+  // One row per component per zone: ~400 now, but a full allowlist load
+  // is closer to 700, so page rather than trust the 1000-row cap.
+  const data = await selectAll(() =>
     sb
       .from('exam_dates')
       .select(`
@@ -398,11 +469,11 @@ export async function getExamDates(timetableId) {
         components!inner ( id, syllabus_code, component_code, name, paper_number )
       `)
       .eq('timetable_id', timetableId)
-      .order('exam_date'),
+      .order('exam_date')
+      .order('component_id'),
   )
-  if (error) throw error
 
-  return (data ?? []).map((r) => ({
+  return data.map((r) => ({
     componentId: r.components.id,
     syllabusCode: r.components.syllabus_code,
     componentCode: r.components.component_code,
@@ -427,11 +498,27 @@ export async function getMyZone() {
   return data?.zone ?? null
 }
 
+/**
+ * Save the zone, creating the profiles row if the student has none.
+ *
+ * A plain update() on a missing row matches nothing and reports success,
+ * so a student without a profiles row (getMyZone treats that as "no
+ * zone") would pick a zone, see no error, and have it forgotten on the
+ * next visit. Update first; if no row came back, insert one. Not a single
+ * upsert() because that would need an INSERT policy even when the row
+ * exists.
+ */
 export async function setMyZone(zone) {
   const { data: u } = await sb.auth.getUser()
-  if (!u?.user?.id) throw new Error('You need to be signed in to set a zone.')
-  const { error } = await sb.from('profiles').update({ zone }).eq('id', u.user.id)
-  if (error) throw error
+  const id = u?.user?.id
+  if (!id) throw new Error('You need to be signed in to set a zone.')
+
+  const upd = await sb.from('profiles').update({ zone }).eq('id', id).select('id')
+  if (upd.error) throw upd.error
+  if ((upd.data ?? []).length > 0) return
+
+  const ins = await sb.from('profiles').insert({ id, zone })
+  if (ins.error) throw ins.error
 }
 
 

@@ -44,7 +44,33 @@ function Placeholder({ title, body }) {
 /** Anything user-scoped needs a session; RLS would reject it anyway. */
 function RequireAuth({ user, ready, children }) {
   const location = useLocation()
-  if (!ready) return <div className="page"><p className="notice">Checking your session&hellip;</p></div>
+  const [slow, setSlow] = useState(false)
+
+  // The session check is raced against an 8s timeout in App, so this
+  // screen always ends. Between "quick" and "ended" a student on a bad
+  // connection otherwise sees an unchanging line of text, so after a few
+  // seconds say so and offer a reload.
+  useEffect(() => {
+    if (ready) return undefined
+    const t = setTimeout(() => setSlow(true), 4000)
+    return () => clearTimeout(t)
+  }, [ready])
+
+  if (!ready) {
+    return (
+      <div className="page">
+        <p className="notice">Checking your session&hellip;</p>
+        {slow && (
+          <p className="notice">
+            This is taking longer than usual.{' '}
+            <button type="button" className="linkish" onClick={() => window.location.reload()}>
+              Reload the page
+            </button>
+          </p>
+        )}
+      </div>
+    )
+  }
   if (!user) return <Navigate to="/auth" replace state={{ from: location }} />
   return children
 }
@@ -53,6 +79,7 @@ export default function App() {
   const [user, setUser] = useState(null)
   const [ready, setReady] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
+  const [syncNotice, setSyncNotice] = useState(null)
 
   useEffect(() => {
     captureUtm()
@@ -66,9 +93,17 @@ export default function App() {
       setUser(u)
       setReady(true)
       if (u) {
-        reconcileGuestPicks(u.id).catch((e) =>
-          console.warn('[threshold] guest-picks reconcile failed, will retry on next auth event', e),
-        )
+        reconcileGuestPicks(u.id).catch((e) => {
+          console.warn('[threshold] guest-picks reconcile failed, will retry on next auth event', e)
+          // The picks are still in localStorage; tell the student rather
+          // than letting their onboarding choices quietly not arrive.
+          if (e?.code === 'GUEST_PICKS_NOT_SAVED') {
+            setSyncNotice(
+              "We couldn't save the subjects you picked before signing in. " +
+              'They are still on this device; open Subjects and save them again.',
+            )
+          }
+        })
         reconcileGuestTargets(u.id).catch((e) =>
           console.warn('[threshold] guest-targets reconcile failed, will retry on next auth event', e),
         )
@@ -125,6 +160,15 @@ export default function App() {
             )}
           </div>
         </nav>
+
+        {syncNotice && (
+          <p className="notice notice--error" role="alert">
+            {syncNotice}{' '}
+            <button type="button" className="linkish" onClick={() => setSyncNotice(null)}>
+              Dismiss
+            </button>
+          </p>
+        )}
 
         <main>
           <Routes>
