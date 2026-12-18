@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents } from '../lib/queries'
@@ -31,6 +31,9 @@ export default function Subjects({ user }) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState(null)
   const [saved, setSaved] = useState(false)
+  const [syncing, setSyncing] = useState(false)
+  // True once `picked` already includes the account's saved papers.
+  const seededWithUser = useRef(false)
 
   const navigate = useNavigate()
 
@@ -39,6 +42,7 @@ export default function Subjects({ user }) {
   // user_components (which is RLS-scoped to auth.uid()).
   useEffect(() => {
     let live = true
+    seededWithUser.current = Boolean(user)
     Promise.all([fetchSyllabuses(), user ? getMyComponents() : Promise.resolve(null)])
       .then(async ([syl, mine]) => {
         if (!live) return
@@ -56,10 +60,34 @@ export default function Subjects({ user }) {
       .catch((e) => live && setError(friendlyError(e, "Couldn't load your subjects. Try again.")))
       .finally(() => live && setLoading(false))
     return () => { live = false }
-    // Mount-only: signing in while on this page is handled by a reload,
-    // not a live refresh, so we don't race the guest-picks reconcile.
+    // Mount-only; a later sign-in is merged by the effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // The session can arrive after this page mounted (App restores it
+  // asynchronously, or the student signs in elsewhere). The mount load
+  // above only used the account when `user` was already set, so when it
+  // goes from null to set, pull the account's papers in and UNION them
+  // with what is on screen — replacing would throw away picks the visitor
+  // ticked while signed out.
+  useEffect(() => {
+    if (!user?.id || seededWithUser.current) return undefined
+    let live = true
+    setSyncing(true)
+    getMyComponents()
+      .then((mine) => {
+        if (!live) return
+        setPicked((prev) => {
+          const next = new Set(prev)
+          for (const c of mine ?? []) next.add(String(c.id))
+          return next
+        })
+        seededWithUser.current = true
+      })
+      .catch((e) => console.warn('[threshold] could not merge your saved subjects after sign-in', e))
+      .finally(() => live && setSyncing(false))
+    return () => { live = false }
+  }, [user?.id])
 
   // Only the current level's subjects reach the picker; switching is a
   // pure React re-filter, no reload and no save.
@@ -179,7 +207,7 @@ export default function Subjects({ user }) {
         <button
           className="btn btn--auto"
           onClick={save}
-          disabled={saving || saved}
+          disabled={saving || saved || syncing}
         >
           {saving ? 'Saving…' : saved ? 'Saved' : 'Save my subjects'}
         </button>

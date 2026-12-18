@@ -57,11 +57,25 @@ function localStamp(isoDate, [h, m], addMinutes = 0) {
   )
 }
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+
+/** A real calendar day in YYYY-MM-DD form (rejects "2026-02-31", null, ""). */
+export function isValidIsoDate(iso) {
+  if (typeof iso !== 'string' || !ISO_DATE.test(iso)) return false
+  const [y, m, d] = iso.split('-').map(Number)
+  const dt = new Date(y, m - 1, d)
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d
+}
+
 /**
  * exams: [{ syllabusCode, componentCode, name, date, sitting, durationMin }]
  * meta:  { zone, series, year }
+ * Exams without a valid date are skipped.
  */
-export function buildIcs(exams, meta = {}) {
+export function buildIcs(allExams, meta = {}) {
+  // An exam with a bad date would make localStamp emit NaN and produce an
+  // .ics some calendars reject whole; drop those and keep the rest.
+  const exams = (allExams ?? []).filter((e) => isValidIsoDate(e?.date))
   const now = stamp(new Date())
   const lines = [
     'BEGIN:VCALENDAR',
@@ -108,8 +122,26 @@ export function buildIcs(exams, meta = {}) {
   return lines.map(fold).join('\r\n')
 }
 
+/**
+ * Builds and downloads the calendar. Throws an Error with a message fit
+ * to show a student if there is nothing valid to export or the download
+ * can't be started; the caller shows it.
+ */
 export function downloadIcs(exams, meta = {}) {
-  const blob = new Blob([buildIcs(exams, meta)], {
+  const usable = (exams ?? []).filter((e) => isValidIsoDate(e?.date))
+  if (usable.length === 0) {
+    throw new Error('None of these exams has a valid date, so there is nothing to add to your calendar.')
+  }
+  try {
+    triggerDownload(buildIcs(usable, meta), meta)
+  } catch (e) {
+    console.warn('[threshold] calendar export failed', e)
+    throw new Error("Couldn't create the calendar file. Try again.", { cause: e })
+  }
+}
+
+function triggerDownload(text, meta) {
+  const blob = new Blob([text], {
     type: 'text/calendar;charset=utf-8',
   })
   const url = URL.createObjectURL(blob)

@@ -17,7 +17,8 @@ export function readGuestPicks() {
     if (!raw) return []
     const arr = JSON.parse(raw)
     return Array.isArray(arr) ? arr.map(Number).filter(Number.isFinite) : []
-  } catch {
+  } catch (e) {
+    console.warn('[threshold] could not read the subjects picked on this device', e)
     return []
   }
 }
@@ -25,8 +26,9 @@ export function readGuestPicks() {
 export function writeGuestPicks(ids) {
   try {
     localStorage.setItem(KEY, JSON.stringify([...ids].map(Number)))
-  } catch {
-    /* private mode / quota — the picks just won't survive a reload */
+  } catch (e) {
+    // private mode / quota — the picks just won't survive a reload
+    console.warn('[threshold] could not store the picked subjects on this device', e)
   }
 }
 

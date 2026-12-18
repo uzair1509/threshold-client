@@ -259,7 +259,13 @@ export function reconcileGuestTargets(userId) {
     const codes = Object.keys(local)
     if (codes.length === 0) return
 
-    const existing = await getMyTargets().catch(() => ({}))
+    const existing = await getMyTargets().catch((e) => {
+      console.warn('[threshold] could not read saved targets; keeping the local ones for retry', e)
+      return null
+    })
+    // Unknown is not "none": writing local targets over a target the
+    // account may already have would clobber it. Leave them for next time.
+    if (!existing) return
     for (const code of codes) {
       if (!existing[code]) await setMyTarget(userId, code, local[code])
     }
@@ -441,20 +447,25 @@ export async function getTopicsForComponent(syllabusCode, paperNumber) {
 // different day from Zone 1, so the zone is never optional.
 // ===============================================================
 
-/** Every (series, year, zone) Threshold has dates for. */
+/** Every (series, year, zone) Threshold has a timetable row for; see dateCount. */
 export async function getTimetables() {
   // One row per (session, zone) — small today, but it grows by ~6 a
   // series, so page it like every other whole-table read.
   const data = await selectAll(() =>
     sb
       .from('timetables')
-      .select('id, zone, exam_sessions!inner ( id, series, year )')
+      .select('id, zone, exam_sessions!inner ( id, series, year ), exam_dates ( count )')
       .order('id'),
   )
 
   return data.map((r) => ({
     id: r.id,
     zone: r.zone,
+    // How many dated exams this timetable holds. A timetable row can
+    // outlive its dates (old series keep their thresholds but not their
+    // exam_dates), and the Timetable page must not offer or default to
+    // one that would just be empty.
+    dateCount: r.exam_dates?.[0]?.count ?? 0,
     sessionId: r.exam_sessions.id,
     series: r.exam_sessions.series,
     year: r.exam_sessions.year,

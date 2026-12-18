@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { fetchSyllabuses, fetchComponents } from '../lib/adapters'
 import { getMyComponents, setMyComponents, getSessions, logAttempt } from '../lib/queries'
@@ -36,7 +36,10 @@ export default function Welcome({ user }) {
 
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
+  const [syncing, setSyncing] = useState(false)
   const [error, setError] = useState(null)
+  // True once `picked` already includes the account's saved papers.
+  const seededWithUser = useRef(false)
 
   const navigate = useNavigate()
 
@@ -44,6 +47,7 @@ export default function Welcome({ user }) {
     // Steps 1-2 are open to logged-out visitors: syllabuses and sessions
     // read fine anon, and a guest's picks come from localStorage rather
     // than user_components (RLS-scoped to auth.uid()).
+    seededWithUser.current = Boolean(user)
     Promise.all([
       fetchSyllabuses(),
       user ? getMyComponents() : Promise.resolve(null),
@@ -66,9 +70,34 @@ export default function Welcome({ user }) {
       })
       .catch((e) => setError(friendlyError(e, "Couldn't load subjects. Try again.")))
       .finally(() => setLoading(false))
-    // Mount-only; signing in mid-onboarding routes back through here fresh.
+    // Mount-only; a later sign-in is merged by the effect below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // The session can arrive after this page mounted (App restores it
+  // asynchronously, or the student signs in elsewhere). The mount load
+  // above only used the account when `user` was already set, so when it
+  // goes from null to set, pull the account's papers in and UNION them
+  // with what is on screen — replacing would throw away picks the visitor
+  // ticked while signed out.
+  useEffect(() => {
+    if (!user?.id || seededWithUser.current) return undefined
+    let live = true
+    setSyncing(true)
+    getMyComponents()
+      .then((mine) => {
+        if (!live) return
+        setPicked((prev) => {
+          const next = new Set(prev)
+          for (const c of mine ?? []) next.add(String(c.id))
+          return next
+        })
+        seededWithUser.current = true
+      })
+      .catch((e) => console.warn('[threshold] could not merge your saved subjects after sign-in', e))
+      .finally(() => live && setSyncing(false))
+    return () => { live = false }
+  }, [user?.id])
 
   // Onboarding is single-level: only the chosen level's subjects show.
   const shownSyllabuses = useMemo(
@@ -201,7 +230,7 @@ export default function Welcome({ user }) {
                 ? 'Nothing ticked yet'
                 : `${picked.size} paper${picked.size === 1 ? '' : 's'} selected`}
             </p>
-            <button className="btn btn--auto" onClick={savePapers} disabled={busy}>
+            <button className="btn btn--auto" onClick={savePapers} disabled={busy || syncing}>
               {busy ? 'Saving…' : user ? 'Next' : 'Next: sign in to save'}
             </button>
           </div>

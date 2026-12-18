@@ -76,7 +76,7 @@ export default function Predictor({ user }) {
       // the forecast reports as "Average" — not my_component_summary.
       // mean_mark, which blends untimed practice into the average (C6).
       const mean = timedMean(att)
-      setBoundaries(mean == null ? [] : await gradeForMark(Number(id), Math.round(mean)))
+      setBoundaries(Number.isFinite(mean) ? await gradeForMark(Number(id), Math.round(mean)) : [])
     } catch (e) {
       setError(friendlyError(e, "Couldn't load your marks. Try again."))
     }

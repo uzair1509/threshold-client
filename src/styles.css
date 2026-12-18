@@ -48,13 +48,14 @@ h1,h2,h3,.wordmark{
 .wordmark{font-size:23px;text-decoration:none;font-variation-settings:"wdth" 100}
 .nav__links{display:flex;gap:22px;margin-left:auto;font-size:15px;align-items:center}
 .nav__links a{text-decoration:none;opacity:.78}
-.nav__links a:hover,.nav__links a.active{opacity:1;color:var(--lemon)}
+.nav__links a.active{opacity:1;color:var(--lemon)}
+@media(hover:hover){ .nav__links a:hover{opacity:1;color:var(--lemon)} }
 .linkish{
   background:none;border:0;padding:0;cursor:pointer;
   font-family:"Space Grotesk",sans-serif;font-size:15px;
   color:var(--chalk);opacity:.78;
 }
-.linkish:hover{opacity:1;color:var(--lemon)}
+@media(hover:hover){ .linkish:hover{opacity:1;color:var(--lemon)} }
 .linkish--inline{opacity:1;color:var(--ink);text-decoration:underline;font-size:inherit}
 
 /* ---------- page ---------- */
@@ -107,7 +108,7 @@ h1,h2,h3,.wordmark{
   box-shadow:5px 5px 0 var(--ink);
   transition:transform .12s,box-shadow .12s;cursor:pointer;width:100%;
 }
-.btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+@media(hover:hover){ .btn:hover{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)} }
 .btn:disabled{background:#6E8078;cursor:default;transform:none;box-shadow:5px 5px 0 var(--ink)}
 .btn--auto{width:auto}
 .btn--ghost{background:var(--chalk)}
@@ -444,7 +445,7 @@ h1,h2,h3,.wordmark{
   text-decoration:none;box-shadow:5px 5px 0 var(--ink);
   transition:transform .12s,box-shadow .12s;
 }
-.cta:hover{ transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink) }
+@media(hover:hover){ .cta:hover{ transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink) } }
 .cta.lemon{ background:var(--lemon) }
 .cta.chalk{ background:var(--chalk) }
 
@@ -584,13 +585,13 @@ h1,h2,h3,.wordmark{
   opacity:1;
   font-weight:500;
 }
-.linkish--out:hover{
+@media(hover:hover){ .linkish--out:hover{
   color:var(--ink);
   background:var(--coral);
   padding:4px 10px;
   margin:-4px -10px;
   border-radius:3px;
-}
+} }
 
 /* ---- nav links as outlined chips ---- */
 .nav__links{ gap:10px }
@@ -611,13 +612,13 @@ h1,h2,h3,.wordmark{
   transition:transform .12s, box-shadow .12s;
 }
 
-.nav__links a:hover,
+@media(hover:hover){ .nav__links a:hover,
 .nav__links .linkish:hover{
   transform:translate(1px,1px);
   box-shadow:2px 2px 0 var(--ink);
   color:var(--ink);
   background:var(--sky);
-}
+} }
 
 /* current page reads as filled, not just tinted */
 .nav__links a.active{
@@ -629,12 +630,12 @@ h1,h2,h3,.wordmark{
   background:var(--coral);
   color:var(--ink);
 }
-.nav__links .linkish--out:hover{
+@media(hover:hover){ .nav__links .linkish--out:hover{
   background:var(--coral);
   color:var(--ink);
   padding:8px 13px;
   margin:0;
-}
+} }
 /* ---------------------------------------------------------------
    APPEND TO THE END OF src/styles.css  — papers list
    --------------------------------------------------------------- */
@@ -675,9 +676,9 @@ h1,h2,h3,.wordmark{
   padding:7px 13px;border:2px solid var(--ink);border-radius:4px;
   text-decoration:none;color:var(--ink);background:#fff;white-space:nowrap;
 }
-.mini:hover{ background:var(--lemon) }
+@media(hover:hover){ .mini:hover{ background:var(--lemon) } }
 .mini.red{ border-color:var(--coral);color:var(--coral) }
-.mini.red:hover{ background:var(--coral);color:var(--ink) }
+@media(hover:hover){ .mini.red:hover{ background:var(--coral);color:var(--ink) } }
 
 .mini--none{
   border-style:dashed;border-color:#B9C2BD;color:#8B9691;
@@ -760,7 +761,7 @@ h1,h2,h3,.wordmark{
   background:var(--lemon);color:var(--ink);
   box-shadow:3px 3px 0 var(--ink);cursor:pointer;
 }
-.nav__toggle:hover{ transform:translate(1px,1px);box-shadow:2px 2px 0 var(--ink) }
+@media(hover:hover){ .nav__toggle:hover{ transform:translate(1px,1px);box-shadow:2px 2px 0 var(--ink) } }
 
 /* Signed-out: My marks / Exam dates / My grade still show and still
    route (RequireAuth bounces them to /auth), but read as "sign in to
@@ -773,7 +774,7 @@ h1,h2,h3,.wordmark{
   border-radius:50%;background:currentColor;
   vertical-align:middle;opacity:.8;
 }
-.nav__links a.locked:hover{ opacity:.8 }
+@media(hover:hover){ .nav__links a.locked:hover{ opacity:.8 } }
 
 /* Seven chips + wordmark need ~960px. Below that: collapse behind
    Menu, drop as a full-width panel with big tap targets. .nav is
@@ -954,10 +955,14 @@ h1,h2,h3,.wordmark{
   font-family:"Space Grotesk",sans-serif;
   transition:transform .12s,box-shadow .12s,background .12s,color .12s;
 }
-.level-opt:hover,.level-opt:focus-visible{
+.level-opt:focus-visible{
   background:var(--lemon); color:var(--ink);
   transform:translate(2px,2px); box-shadow:4px 4px 0 var(--ink);
 }
+@media(hover:hover){ .level-opt:hover{
+  background:var(--lemon); color:var(--ink);
+  transform:translate(2px,2px); box-shadow:4px 4px 0 var(--ink);
+} }
 .level-opt__title{
   font-family:Archivo,sans-serif; font-weight:800; font-size:26px;
   letter-spacing:-.02em; line-height:1;
@@ -965,7 +970,8 @@ h1,h2,h3,.wordmark{
 .level-opt__sub{
   font-family:"IBM Plex Mono",monospace; font-size:12.5px; letter-spacing:.04em; opacity:.7;
 }
-.level-opt:hover .level-opt__sub,.level-opt:focus-visible .level-opt__sub{ opacity:.85 }
+.level-opt:focus-visible .level-opt__sub{ opacity:.85 }
+@media(hover:hover){ .level-opt:hover .level-opt__sub{ opacity:.85 } }
 
 /* Subjects page — persistent segmented control. */
 .level-seg-wrap{ margin-bottom:26px }
@@ -989,7 +995,7 @@ h1,h2,h3,.wordmark{
 }
 .level-seg button:last-child{ border-right:0 }
 .level-seg button[aria-pressed="true"]{ background:var(--lemon); color:var(--ink) }
-.level-seg button:not([aria-pressed="true"]):hover{ background:#1c6250 }
+@media(hover:hover){ .level-seg button:not([aria-pressed="true"]):hover{ background:#1c6250 } }
 .level-seg__tick{ font-size:15px; line-height:0 }
 
 @media(max-width:560px){
@@ -1012,3 +1018,13 @@ h1,h2,h3,.wordmark{
 .thresholds th.is-target-col{ background:var(--lemon); color:var(--ink) }
 .thresholds td.is-target-col{ box-shadow:inset 3px 0 0 var(--ink), inset -3px 0 0 var(--ink) }
 .thresholds td.is-cleared.is-target-col{ background:#8FC4A9 }
+
+/* Under 360px the lede beside the "3" wraps to three lines, so the
+   needle tag hung over it. Give the tag the full clearance it needs and
+   shrink it again. */
+@media(max-width:360px){
+  .scale-top{ margin-bottom:78px }
+  .needle-in{ top:-70px }
+  .needle-pin{ height:56px }
+  .needle-tag{ font-size:11px; padding:3px 7px }
+}

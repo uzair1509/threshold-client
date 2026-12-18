@@ -24,8 +24,9 @@ export function readLevel() {
 export function writeLevel(level) {
   try {
     localStorage.setItem(KEY, level === 'O' ? 'O' : 'A')
-  } catch {
-    /* private mode / quota — the choice just won't survive a reload */
+  } catch (e) {
+    // private mode / quota — the choice just won't survive a reload
+    console.warn('[threshold] could not store the level choice on this device', e)
   }
 }
 

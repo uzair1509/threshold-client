@@ -12,6 +12,7 @@ import {
 import { friendlyError } from '../lib/errors'
 
 const ZONES = ['1', '2', '3', '4', '5', '6', 'UK']
+const NO_EXAMS = []
 const SITTING_LABEL = { am: 'Morning', pm: 'Afternoon', ev: 'Evening' }
 
 /**
@@ -27,8 +28,8 @@ export default function Timetable({ user }) {
   const [mine, setMine] = useState([])
   const [tables, setTables] = useState([])
   const [zone, setZone] = useState('')
-  const [timetableId, setTimetableId] = useState('')
-  const [exams, setExams] = useState([])
+  const [pickedTimetableId, setTimetableId] = useState('')
+  const [loadedExams, setExams] = useState(NO_EXAMS)
 
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -46,23 +47,37 @@ export default function Timetable({ user }) {
   }, [])
 
   // Sessions available for the chosen zone, newest first — so the
-  // default selection below (sessions[0]) is the upcoming series, not
-  // the oldest one on record. Within a year, series run F/M < M/J < O/N
-  // chronologically, so a descending localeCompare puts the latest first.
+  // default selection below (sessions[0]) is the latest series with dates,
+  // not the oldest one on record. Within a year, series run
+  // F/M < M/J < O/N chronologically, so a descending localeCompare puts
+  // the latest first. A timetable with no dated exams is hidden: it would
+  // only offer (or default to) an empty page.
   const sessions = useMemo(() => {
     return tables
-      .filter((t) => t.zone === zone)
+      .filter((t) => t.zone === zone && t.dateCount > 0)
       .sort((a, b) => b.year - a.year || b.series.localeCompare(a.series))
   }, [tables, zone])
 
-  useEffect(() => {
-    if (sessions.length > 0) setTimetableId(String(sessions[0].id))
-    else setTimetableId('')
-  }, [zone, sessions.length])
+  // Same zone, but every timetable row — to tell "no dates published yet"
+  // apart from "pick a zone".
+  const zoneHasTimetables = useMemo(
+    () => tables.some((t) => t.zone === zone),
+    [tables, zone],
+  )
+
+  // The chosen series if it is still on offer for this zone, otherwise the
+  // newest one with dates (sessions[0]), otherwise none. Derived rather
+  // than synced in an effect, so changing zone can never leave a stale or
+  // empty timetable selected for a render.
+  const timetableId = sessions.some((s) => String(s.id) === pickedTimetableId)
+    ? pickedTimetableId
+    : sessions.length > 0 ? String(sessions[0].id) : ''
 
   useEffect(() => {
-    if (!timetableId) return setExams([])
-    getExamDates(Number(timetableId)).then(setExams).catch((e) => setError(friendlyError(e, "Couldn't load your exam dates. Try again.")))
+    if (!timetableId) return undefined
+    let live = true
+    getExamDates(Number(timetableId)).then((d) => live && setExams(d)).catch((e) => live && setError(friendlyError(e, "Couldn't load your exam dates. Try again.")))
+    return () => { live = false }
   }, [timetableId])
 
   async function chooseZone(z) {
@@ -77,6 +92,8 @@ export default function Timetable({ user }) {
     }
   }
 
+  // No timetable chosen means nothing to show, whatever was loaded last.
+
   const current = sessions.find((s) => String(s.id) === String(timetableId))
 
   const mineIds = useMemo(
@@ -86,18 +103,29 @@ export default function Timetable({ user }) {
 
   // Only the student's own papers.
   const yours = useMemo(
-    () => exams.filter((e) => mineIds.has(String(e.componentId))),
-    [exams, mineIds],
+    () => (timetableId ? loadedExams : NO_EXAMS).filter((e) => mineIds.has(String(e.componentId))),
+    [timetableId, loadedExams, mineIds],
   )
+
+  function exportCalendar() {
+    setError(null)
+    try {
+      downloadIcs(yours, { zone, series: current?.series, year: current?.year })
+    } catch (e) {
+      // downloadIcs throws messages written for students, so show it as is.
+      console.warn('[threshold] calendar export failed', e)
+      setError(e?.message || "Couldn't create the calendar file. Try again.")
+    }
+  }
 
   // Papers the student sits that this timetable has no date for. Usually
   // a variant their zone doesn't run — silently showing four of five
   // exams is how someone misses one.
   const missing = useMemo(() => {
-    if (exams.length === 0) return []
+    if (!timetableId || loadedExams.length === 0) return []
     const dated = new Set(yours.map((e) => String(e.componentId)))
     return mine.filter((c) => !dated.has(String(c.id)))
-  }, [mine, yours, exams.length])
+  }, [mine, yours, timetableId, loadedExams.length])
 
   // Group by day so doubles are visible.
   const days = useMemo(() => {
@@ -109,7 +137,7 @@ export default function Timetable({ user }) {
     return [...map.entries()]
       .map(([date, list]) => ({
         date,
-        exams: list.sort((a, b) => a.sitting.localeCompare(b.sitting)),
+        exams: list.sort((a, b) => String(a.sitting ?? '').localeCompare(String(b.sitting ?? ''))),
         // Two papers in DIFFERENT sittings on one day is a double.
         // Two in the SAME sitting means the student picked options that
         // can't both be sat, which the paper picker should have caught.
@@ -208,7 +236,9 @@ export default function Timetable({ user }) {
             onChange={(e) => setTimetableId(e.target.value)}
             disabled={!zone}
           >
-            {sessions.length === 0 && <option value="">Pick a zone first</option>}
+            {sessions.length === 0 && (
+              <option value="">{zone ? 'No dates yet' : 'Pick a zone first'}</option>
+            )}
             {sessions.map((s) => (
               <option key={s.id} value={s.id}>{s.series} {s.year}</option>
             ))}
@@ -232,7 +262,15 @@ export default function Timetable({ user }) {
         </div>
       )}
 
-      {zone && yours.length === 0 && (
+      {zone && sessions.length === 0 && (
+        <p className="notice">
+          {zoneHasTimetables
+            ? `No exam dates are loaded for zone ${zone} yet. Check back once Cambridge publishes the timetable.`
+            : `We don't have a timetable for zone ${zone} yet.`}
+        </p>
+      )}
+
+      {zone && sessions.length > 0 && timetableId && loadedExams.length > 0 && yours.length === 0 && (
         <p className="notice">
           None of your papers are in this series. Try the other one.
         </p>
@@ -288,7 +326,7 @@ export default function Timetable({ user }) {
             </p>
             <button
               className="btn btn--auto"
-              onClick={() => downloadIcs(yours, { zone, series: current?.series, year: current?.year })}
+              onClick={exportCalendar}
             >
               Add to my calendar
             </button>

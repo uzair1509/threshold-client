@@ -12,6 +12,7 @@ import { checkSelection } from '../lib/combinations'
 import { readTargets, writeTarget } from '../lib/targets'
 import { GRADE_ORDER, summariseTarget } from '../lib/targetGrade'
 import { friendlyError } from '../lib/errors'
+import { markOutOf, weightingFactor, MAX_MARK_MISSING } from '../lib/marks'
 
 /**
  * Syllabus-level view.
@@ -39,7 +40,10 @@ export default function Overall({ user }) {
     // The total has to reflect exam-condition marks only, so this page
     // averages the raw `attempts` itself (timed rows) rather than reading
     // my_component_summary.mean_mark, which blends untimed practice in (C6).
-    Promise.all([getMyComponents(), getMyAttempts(), getMyTargets().catch(() => ({}))])
+    Promise.all([getMyComponents(), getMyAttempts(), getMyTargets().catch((e) => {
+        console.warn('[threshold] could not load saved targets, using this device only', e)
+        return {}
+      })])
       .then(([cs, att, tg]) => {
         setMine(cs ?? [])
         setAttempts(att ?? [])
@@ -88,27 +92,32 @@ export default function Overall({ user }) {
         const mean = marks.length
           ? marks.reduce((sum, m) => sum + m, 0) / marks.length
           : null
-        const weighting =
-          c.max_raw_mark && c.max_weighted_mark
-            ? c.max_weighted_mark / c.max_raw_mark
-            : 1
+        // null when either maximum is unknown: guessing 1:1 would put a
+        // raw mark on the weighted scale and corrupt the total. Such a
+        // paper is left out of the total instead (see `unweighted`).
+        const weighting = weightingFactor(c.max_raw_mark, c.max_weighted_mark)
         return {
           ...c,
           attempts: marks.length,
           mean,
           weighting,
-          weighted: mean == null ? null : mean * weighting,
+          weighted: mean == null || weighting == null ? null : mean * weighting,
         }
       })
       .sort((a, b) => a.component_code.localeCompare(b.component_code))
   }, [mine, attempts, syllabus])
 
-  const complete = papers.length > 0 && papers.every((p) => p.attempts > 0)
-  const noMark = papers.filter((p) => !(p.attempts > 0))
+  const complete = papers.length > 0 && papers.every((p) => p.mean != null)
+  const noMark = papers.filter((p) => p.mean == null)
+  // Papers with a timed mark but no known maximum: left out of the total.
+  const unweighted = papers.filter((p) => p.mean != null && p.weighted == null)
   const securedWeighted = papers.reduce((a, p) => a + (p.weighted ?? 0), 0)
-  const weightedTotal = complete
-    ? Math.round(papers.reduce((a, p) => a + p.weighted, 0))
-    : null
+  const weightedTotal =
+    complete && Number.isFinite(securedWeighted) && papers.some((p) => p.weighted != null)
+      ? Math.round(securedWeighted)
+      : null
+  // A total only exists when every paper is logged AND it is a real number.
+  const hasTotal = weightedTotal != null
 
   useEffect(() => {
     if (!syllabus) return
@@ -153,6 +162,7 @@ export default function Overall({ user }) {
 
   // What grade the total would have earned, per session.
   const earned = sessions.map((s) => {
+    if (!hasTotal) return 'u'
     for (const g of GRADE_ORDER) {
       if (s.grades[g] != null && weightedTotal >= s.grades[g]) return g
     }
@@ -243,17 +253,19 @@ export default function Overall({ user }) {
                   <td>
                     {p.mean == null
                       ? 'no timed run'
-                      : `${Math.round(p.mean * 10) / 10}/${p.max_raw_mark}`}
+                      : markOutOf(Math.round(p.mean * 10) / 10, p.max_raw_mark)}
                   </td>
                   <td>
-                    {p.weighting === 1
-                      ? '1:1'
-                      : `${p.max_raw_mark}→${p.max_weighted_mark}`}
+                    {p.weighting == null
+                      ? MAX_MARK_MISSING
+                      : p.weighting === 1
+                        ? '1:1'
+                        : `${p.max_raw_mark}→${p.max_weighted_mark}`}
                   </td>
                   <td>{p.weighted == null ? '·' : Math.round(p.weighted)}</td>
                 </tr>
               ))}
-              {complete && (
+              {hasTotal && (
                 <tr>
                   <th scope="row">Total</th>
                   <td></td>
@@ -273,6 +285,16 @@ export default function Overall({ user }) {
         <TargetSection view={targetView} maxWeighted={maxWeighted} />
       )}
 
+      {complete && unweighted.length > 0 && (
+        <p className="notice">
+          Paper{unweighted.length === 1 ? '' : 's'}{' '}
+          {unweighted.map((p) => p.component_code).join(', ')}{' '}
+          {unweighted.length === 1 ? 'is' : 'are'} left out of the total:{' '}
+          {MAX_MARK_MISSING}, so there is no way to weight{' '}
+          {unweighted.length === 1 ? 'it' : 'them'} yet.
+        </p>
+      )}
+
       {!complete && noMark.length > 0 && (
         <p className="notice">
           Paper{noMark.length === 1 ? '' : 's'}{' '}
@@ -286,7 +308,7 @@ export default function Overall({ user }) {
       )}
 
       {/* ---- what it would have earned ---- */}
-      {complete && rows.length === 0 && available.length > 0 && (
+      {hasTotal && rows.length === 0 && available.length > 0 && (
         <>
           <div className="warn">
             <p>
@@ -315,7 +337,7 @@ export default function Overall({ user }) {
         </>
       )}
 
-      {complete && sessions.length > 0 && (
+      {hasTotal && sessions.length > 0 && (
         <section>
           <h2 className="section-title">
             Against every session

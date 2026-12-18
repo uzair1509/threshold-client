@@ -23,7 +23,8 @@ export function readTargets() {
       if (GRADES.has(grade)) out[String(code)] = grade
     }
     return out
-  } catch {
+  } catch (e) {
+    console.warn('[threshold] could not read the targets stored on this device', e)
     return {}
   }
 }
@@ -35,8 +36,9 @@ export function writeTarget(syllabusCode, grade) {
     if (grade && GRADES.has(grade)) all[syllabusCode] = grade
     else delete all[syllabusCode]
     localStorage.setItem(KEY, JSON.stringify(all))
-  } catch {
-    /* private mode / quota — the choice just won't persist locally */
+  } catch (e) {
+    // private mode / quota — the choice just won't persist locally
+    console.warn('[threshold] could not store the target on this device', e)
   }
 }
 
