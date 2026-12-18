@@ -20,6 +20,7 @@ export default function Predictor({ user }) {
 
   const [attempts, setAttempts] = useState([])
   const [boundaries, setBoundaries] = useState([])
+  const [boundariesReady, setBoundariesReady] = useState(false)
   const [topics, setTopics] = useState([])
 
   const [loading, setLoading] = useState(true)
@@ -69,6 +70,7 @@ export default function Predictor({ user }) {
   }, [componentId, component?.syllabus_code, component?.paper_number])
 
   async function refresh(id) {
+    setBoundariesReady(false)
     try {
       const att = await getMyAttempts(Number(id))
       setAttempts(att ?? [])
@@ -77,6 +79,7 @@ export default function Predictor({ user }) {
       // mean_mark, which blends untimed practice into the average (C6).
       const mean = timedMean(att)
       setBoundaries(Number.isFinite(mean) ? await gradeForMark(Number(id), Math.round(mean)) : [])
+      setBoundariesReady(true)
     } catch (e) {
       setError(friendlyError(e, "Couldn't load your marks. Try again."))
     }
@@ -213,6 +216,14 @@ export default function Predictor({ user }) {
               sub="what that mark gets"
             />
           </div>
+        )}
+
+        {boundariesReady && forecast.stage !== 'empty' && boundaries.length === 0 && (
+          <p className="footnote">
+            No grade boundaries are published for this paper yet, so there is
+            nothing to check your average against. That is normal for a new
+            syllabus; your marks are still saved.
+          </p>
         )}
 
         {forecast.stage === 'provisional' && boundaries.length > 0 && (

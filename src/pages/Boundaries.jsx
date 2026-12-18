@@ -131,8 +131,10 @@ export default function Boundaries() {
 
       {!loading && componentId && sessions.length === 0 && !error && (
         <p className="notice">
-          Cambridge doesn&rsquo;t release grade boundaries for every paper, and
-          this is one of the gaps. Try another paper.
+          No grade boundaries are published for this paper yet. Cambridge
+          doesn&rsquo;t release them for every paper, and a brand-new
+          syllabus has none until after its first exam series. Try another
+          paper.
         </p>
       )}
 

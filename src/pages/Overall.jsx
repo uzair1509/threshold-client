@@ -299,6 +299,14 @@ export default function Overall({ user }) {
       )}
 
       {/* ---- what it would have earned ---- */}
+      {hasTotal && rows.length === 0 && available.length === 0 && (
+        <p className="notice">
+          No grade thresholds are published for {syllabus} yet, so there is
+          nothing to check your total against. That is normal for a new
+          syllabus, and your papers above are still tracked.
+        </p>
+      )}
+
       {hasTotal && rows.length === 0 && available.length > 0 && (
         <>
           <div className="warn">
