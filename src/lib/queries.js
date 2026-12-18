@@ -443,12 +443,16 @@ export async function getTopicsForComponent(syllabusCode, paperNumber) {
 
 /** Every (series, year, zone) Threshold has dates for. */
 export async function getTimetables() {
-  const { data, error } = await withAuthRetry(() =>
-    sb.from('timetables').select('id, zone, exam_sessions!inner ( id, series, year )'),
+  // One row per (session, zone) — small today, but it grows by ~6 a
+  // series, so page it like every other whole-table read.
+  const data = await selectAll(() =>
+    sb
+      .from('timetables')
+      .select('id, zone, exam_sessions!inner ( id, series, year )')
+      .order('id'),
   )
-  if (error) throw error
 
-  return (data ?? []).map((r) => ({
+  return data.map((r) => ({
     id: r.id,
     zone: r.zone,
     sessionId: r.exam_sessions.id,
