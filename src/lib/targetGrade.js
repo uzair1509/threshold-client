@@ -62,7 +62,7 @@ function clearsIn(sessions, grade, total) {
 
 /**
  * papers: Overall's `papers` memo — each carries
- *   { component_code, name, attempts, mean, weighting,
+ *   { component_code, name, mean, weighting,
  *     max_raw_mark, max_weighted_mark, weighted }
  * `weighted` is mean*weighting for a logged paper, null otherwise.
  *
@@ -78,8 +78,8 @@ export function summariseTarget(papers, sessions, grade) {
   const line = gradeLine(sessions, grade)
   if (!line || !grade || (papers ?? []).length === 0) return { stage: 'none' }
 
-  const logged = papers.filter((p) => p.attempts > 0)
-  const remaining = papers.filter((p) => !(p.attempts > 0))
+  const logged = papers.filter((p) => p.mean != null)
+  const remaining = papers.filter((p) => p.mean == null)
   const secured = logged.reduce((a, p) => a + (p.weighted ?? 0), 0)
 
   // ---- every paper logged: progress ----

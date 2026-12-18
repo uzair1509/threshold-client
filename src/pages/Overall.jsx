@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   getMyComponents,
-  getMyAttempts,
+  getMyTimedMeans,
   getMyTargets,
   setMyTarget,
   syllabusForecast,
@@ -28,7 +28,7 @@ import { markOutOf, weightingFactor, MAX_MARK_MISSING } from '../lib/marks'
  */
 export default function Overall({ user }) {
   const [mine, setMine] = useState([])
-  const [attempts, setAttempts] = useState([])
+  const [timedMeans, setTimedMeans] = useState({})
   const [syllabus, setSyllabus] = useState('')
   const [rows, setRows] = useState([])
   const [available, setAvailable] = useState([])
@@ -37,16 +37,16 @@ export default function Overall({ user }) {
   const [error, setError] = useState(null)
 
   useEffect(() => {
-    // The total has to reflect exam-condition marks only, so this page
-    // averages the raw `attempts` itself (timed rows) rather than reading
-    // my_component_summary.mean_mark, which blends untimed practice in (C6).
-    Promise.all([getMyComponents(), getMyAttempts(), getMyTargets().catch((e) => {
+    // The total has to reflect exam-condition marks only, so the mean comes
+    // from my_component_summary.timed_mean_mark, not mean_mark, which
+    // blends untimed practice in (C6).
+    Promise.all([getMyComponents(), getMyTimedMeans(), getMyTargets().catch((e) => {
         console.warn('[threshold] could not load saved targets, using this device only', e)
         return {}
       })])
       .then(([cs, att, tg]) => {
         setMine(cs ?? [])
-        setAttempts(att ?? [])
+        setTimedMeans(att ?? {})
         // DB targets win; a target set on this device before the row
         // synced is the fallback.
         setTargets({ ...readTargets(), ...tg })
@@ -74,38 +74,29 @@ export default function Overall({ user }) {
   }
 
   // Papers the student sits for the chosen syllabus, with their means.
-  // `mean` here is the average of TIMED attempts only — an untimed
-  // practice run is not an exam-condition mark and can't feed the
-  // total (C6).
+  // `mean` here is the view's timed_mean_mark — the average of TIMED
+  // attempts only. An untimed practice run is not an exam-condition mark
+  // and can't feed the total (C6). null = no timed attempts yet, which
+  // makes the paper incomplete.
   const papers = useMemo(() => {
     return mine
       .filter((c) => c.syllabus_code === syllabus)
       .map((c) => {
-        const marks = attempts
-          .filter(
-            (a) =>
-              String(a.component_id) === String(c.id) &&
-              a.timed &&
-              Number.isFinite(a.raw_mark),
-          )
-          .map((a) => a.raw_mark)
-        const mean = marks.length
-          ? marks.reduce((sum, m) => sum + m, 0) / marks.length
-          : null
+        const m = timedMeans[c.id]
+        const mean = Number.isFinite(m) ? m : null
         // null when either maximum is unknown: guessing 1:1 would put a
         // raw mark on the weighted scale and corrupt the total. Such a
         // paper is left out of the total instead (see `unweighted`).
         const weighting = weightingFactor(c.max_raw_mark, c.max_weighted_mark)
         return {
           ...c,
-          attempts: marks.length,
           mean,
           weighting,
           weighted: mean == null || weighting == null ? null : mean * weighting,
         }
       })
       .sort((a, b) => a.component_code.localeCompare(b.component_code))
-  }, [mine, attempts, syllabus])
+  }, [mine, timedMeans, syllabus])
 
   const complete = papers.length > 0 && papers.every((p) => p.mean != null)
   const noMark = papers.filter((p) => p.mean == null)
@@ -252,7 +243,7 @@ export default function Overall({ user }) {
                   <th scope="row">{p.component_code}</th>
                   <td>
                     {p.mean == null
-                      ? 'no timed run'
+                      ? 'no timed attempts yet'
                       : markOutOf(Math.round(p.mean * 10) / 10, p.max_raw_mark)}
                   </td>
                   <td>

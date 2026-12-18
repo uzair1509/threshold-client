@@ -289,6 +289,24 @@ export async function getMyComponents() {
 }
 
 /**
+ * Mean of the student's TIMED attempts per paper, from my_component_summary.
+ * { [componentId]: number | null }. null (or absent) means no timed
+ * attempts yet. Deliberately not mean_mark, which blends untimed practice
+ * in (C6).
+ */
+export async function getMyTimedMeans() {
+  const rows = await selectAll(() =>
+    sb.from('my_component_summary').select('component_id, timed_mean_mark').order('component_id'),
+  )
+  const out = {}
+  for (const r of rows) {
+    const m = r.timed_mean_mark == null ? NaN : Number(r.timed_mean_mark)
+    out[r.component_id] = Number.isFinite(m) ? m : null
+  }
+  return out
+}
+
+/**
  * Log a past-paper attempt, plus where the marks went.
  * topicLosses: [{ topicId, marksLost }]
  */
